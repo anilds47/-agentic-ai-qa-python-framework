@@ -51,6 +51,18 @@ def test_generate_accepts_explicit_context_messages():
     assert post.call_args.kwargs["json"]["messages"] == messages
 
 
+def test_generate_requests_json_format():
+    response = _response({"message": {"content": "{}"}})
+
+    with patch("src.core.llm_client.requests.post", return_value=response) as post:
+        OllamaClient("model-a").generate(
+            "test prompt",
+            json_mode=True,
+        )
+
+    assert post.call_args.kwargs["json"]["format"] == "json"
+
+
 def test_generate_includes_vision_images_in_user_message():
     response = _response({"message": {"content": "{}"}})
 

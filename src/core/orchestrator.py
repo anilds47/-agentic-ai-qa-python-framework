@@ -63,6 +63,7 @@ class QAOrchestrator:
             "",
             messages,
             images=images,
+            json_mode=True,
         )
 
         if route.response_type == "test-cases":

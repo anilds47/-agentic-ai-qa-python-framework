@@ -22,6 +22,7 @@ Example:
 ```powershell
 python -m src.main --task test-cases --requirement "A registered user can sign in with valid credentials."
 python -m src.main --task test-cases --input-file requirements.docx --export-excel generated/test-cases.xlsx
+python -m src.main --task ui-automation --requirement "user validate the product filter"
 ```
 
 Generate an HTML dashboard from UI test results:

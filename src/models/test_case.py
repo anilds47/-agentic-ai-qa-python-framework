@@ -34,6 +34,28 @@ class TestCase(BaseModel):
             return [stripped] if stripped else []
         return value
 
+    @field_validator("test_data", mode="before")
+    @classmethod
+    def normalize_test_data(cls, value: object) -> object:
+        if not isinstance(value, list):
+            return value
+
+        normalized: dict[str, object] = {}
+        for index, item in enumerate(value):
+            if not isinstance(item, dict):
+                normalized[str(index)] = item
+                continue
+
+            name = item.get("name") or item.get("title")
+            if name is not None:
+                normalized[str(name)] = item.get(
+                    "value",
+                    item.get("description", ""),
+                )
+            else:
+                normalized[str(index)] = item
+        return normalized
+
     @field_validator("priority", mode="before")
     @classmethod
     def normalize_priority(cls, value: object) -> object:
@@ -42,6 +64,7 @@ class TestCase(BaseModel):
             mapping = {
                 "low": "Low",
                 "medium": "Medium",
+                "normal": "Medium",
                 "high": "High",
                 "critical": "Critical",
             }
@@ -65,6 +88,8 @@ class TestCase(BaseModel):
                 "negative": "Functional",
                 "boundary": "Functional",
                 "risk": "Functional",
+                "user acceptance test": "Functional",
+                "uat": "Functional",
             }
             return mapping.get(normalized, value)
         return value

@@ -33,7 +33,11 @@ def test_test_case_normalizes_model_output_shapes():
         preconditions="User is registered",
         steps="Enter valid credentials",
         test_type="Negative",
-        priority="high",
+        priority="normal",
+        test_data=[
+            {"name": "Email", "value": "user@example.com"},
+            {"title": "Product", "description": "P001"},
+        ],
         expected_result="An error is displayed",
         scenario_type="Negative",
     )
@@ -41,3 +45,8 @@ def test_test_case_normalizes_model_output_shapes():
     assert case.preconditions == ["User is registered"]
     assert case.steps == ["Enter valid credentials"]
     assert case.test_type == "Functional"
+    assert case.priority == "Medium"
+    assert case.test_data == {
+        "Email": "user@example.com",
+        "Product": "P001",
+    }

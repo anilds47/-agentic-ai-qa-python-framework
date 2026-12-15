@@ -36,6 +36,7 @@ def test_orchestrator_validates_test_case_json(tmp_path):
 
     assert '"test_case_id": "TC-001"' in result
     orchestrator.llm.generate.assert_called_once()
+    assert orchestrator.llm.generate.call_args.kwargs["json_mode"] is True
 
 
 def test_orchestrator_rejects_invalid_test_case_json(tmp_path):

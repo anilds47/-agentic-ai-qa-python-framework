@@ -42,6 +42,19 @@ def test_generate_validates_structured_test_cases():
     orchestrator.run.assert_called_once()
 
 
+def test_parse_accepts_single_test_case_object():
+    batch = parse_test_case_response("""{
+      "test_case_id": "TC-001",
+      "requirement_id": "REQ-001",
+      "title": "Add product",
+      "steps": ["Add product to cart"],
+      "expected_result": "Product is in the cart"
+    }""")
+
+    assert len(batch.test_cases) == 1
+    assert batch.test_cases[0].test_case_id == "TC-001"
+
+
 def test_generate_requires_source():
     with pytest.raises(ValueError, match="user story"):
         TestCaseGenerator(Mock(spec=QAOrchestrator)).generate()

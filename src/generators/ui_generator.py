@@ -1,4 +1,5 @@
 
+import ast
 import re
 import requests
 from pathlib import Path
@@ -34,6 +35,7 @@ Rules:
 6. Return only Python code.
 7. Do not include markdown fences.
 8. Use placeholder URL and locators if application details are missing.
+9. Import only modules used by the generated test.
 """
 
         response = requests.post(
@@ -51,20 +53,18 @@ Rules:
         response.raise_for_status()
 
         generated_code = response.json()["message"]["content"]
-
-        # Remove markdown fences
-        generated_code = re.sub(
-            r"^```(?:python)?\s*|\s*```$",
-            "",
-            generated_code.strip(),
-            flags=re.IGNORECASE
-        )
+        generated_code = self._extract_python_code(generated_code)
 
         if "class Test" not in generated_code:
             raise ValueError("Ollama did not generate a test class.")
 
         if "def test_" not in generated_code:
             raise ValueError("No pytest test methods generated.")
+
+        try:
+            ast.parse(generated_code)
+        except SyntaxError as exc:
+            raise ValueError("Ollama generated invalid Python syntax.") from exc
 
         # Create feature-specific Python file
         file_path = self.output_dir / f"{feature}.py"
@@ -76,11 +76,31 @@ Rules:
 
         return file_path
 
+    @staticmethod
+    def _extract_python_code(response_text: str) -> str:
+        """Extract a Python block from an LLM response without executing it."""
+        fenced = re.search(
+            r"```(?:python)?\s*\n(.*?)```",
+            response_text,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        if fenced:
+            return fenced.group(1).strip()
+
+        return re.sub(
+            r"^```(?:python)?\s*|\s*```$",
+            "",
+            response_text.strip(),
+            flags=re.IGNORECASE,
+        )
+
     def get_feature_name(self, requirement: str):
 
         text = requirement.lower()
 
         known_features = [
+            "add to cart",
+            "cart",
             "payment",
             "login",
             "registration",
@@ -91,7 +111,7 @@ Rules:
 
         for feature in known_features:
             if feature in text:
-                return feature
+                return "cart" if feature in {"add to cart", "cart"} else feature
 
         words = re.findall(r"[a-zA-Z0-9]+", text)
         return words[1] if len(words) > 1 else "generated"

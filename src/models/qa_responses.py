@@ -50,6 +50,8 @@ def parse_test_case_response(content: str) -> TestCaseBatch:
 
     if isinstance(payload, list):
         payload = {"test_cases": payload}
+    elif isinstance(payload, dict) and "test_case_id" in payload:
+        payload = {"test_cases": [payload]}
 
     if not isinstance(payload, dict):
         raise ValueError("Test-case response must be a JSON object or array")

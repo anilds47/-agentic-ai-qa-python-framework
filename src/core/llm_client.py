@@ -42,6 +42,7 @@ class OllamaClient:
         system_prompt: str | None = None,
         context_messages: list[dict[str, str]] | None = None,
         images: list[str] | None = None,
+        json_mode: bool = False,
     ) -> str:
         if context_messages is not None:
             messages = [dict(message) for message in context_messages]
@@ -69,6 +70,8 @@ class OllamaClient:
             "messages": messages,
             "stream": False,
         }
+        if json_mode:
+            payload["format"] = "json"
 
         try:
             response = requests.post(
