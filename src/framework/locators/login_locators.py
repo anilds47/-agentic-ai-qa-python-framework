@@ -16,6 +16,6 @@ class LoginLocators:
     )
 
     ERROR_MESSAGE1 = re.compile(
-        r"Your (?:username|password) is invalid!",
+        r"Your (?:usernam|passwor) is invalid!",
         re.IGNORECASE,
     )
