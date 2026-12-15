@@ -1,5 +1,18 @@
 
+param(
+    [string]$PythonCommand
+)
+
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
+
+if ([string]::IsNullOrWhiteSpace($PythonCommand)) {
+    $PythonCommand = if ($env:CI) {
+        "python"
+    }
+    else {
+        ".\.venv\Scripts\python.exe"
+    }
+}
 
 $baseDir = "allure-history-reports"
 $runDir = Join-Path $baseDir "run_$timestamp"
@@ -12,7 +25,7 @@ New-Item -ItemType Directory -Force -Path $historyDir | Out-Null
 
 Write-Host "Starting UI Automation Tests..." -ForegroundColor Cyan
 
-& ".\.venv\Scripts\python.exe" -m pytest tests/ui -v `
+& $PythonCommand -m pytest tests/ui -v `
     --alluredir="$resultsDir" --clean-alluredir
 
 $testExitCode = $LASTEXITCODE
@@ -46,6 +59,8 @@ if (Test-Path (Join-Path $reportDir "history")) {
 
 Write-Host "UI Automation Report Generated: $reportDir" -ForegroundColor Green
 
-allure open "$reportDir"
+if (-not $env:CI) {
+    allure open "$reportDir"
+}
 
 exit $testExitCode

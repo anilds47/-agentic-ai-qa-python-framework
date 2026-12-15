@@ -21,23 +21,30 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          npm install --global allure-commandline
 
       - name: Install Playwright browsers
         run: python -m playwright install --with-deps chromium
 
       - name: Run Smoke Tests
+        shell: pwsh
         run: |
-          .\run_tests.ps1
+          ./run_tests.ps1
         continue-on-error: false
 
       - name: Run Regression Tests
         if: success()
-        run: |
-          pytest -m regression -v --tracing=retain-on-failure
+        run: python -m pytest tests/unit -v
 
       - name: Upload Reports and Screenshots
         if: always()
@@ -47,5 +54,6 @@ jobs:
           path: |
             reports/
             test-results/
+            allure-history-reports/
           if-no-files-found: ignore
           retention-days: 30
