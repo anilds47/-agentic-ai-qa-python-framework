@@ -51,13 +51,11 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium
 
-      # 6. Run smoke tests
-      - name: Run Smoke Tests
+      # 6. Run UI tests
+      - name: Run UI Tests
         shell: pwsh
         run: |
           ./run_tests.ps1 -TestType smoke
-
-  
 
       # 7. Inspect Allure results
       - name: Inspect Allure Results

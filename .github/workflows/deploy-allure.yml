@@ -25,7 +25,7 @@ jobs:
     name: Generate and Deploy Allure Report
     runs-on: ubuntu-latest
 
-    # Deploy reports from both successful and failed test runs.
+    # Deploy UI reports from both successful and failed test runs.
     # Pull-request-triggered runs are excluded.
     if: >
       (github.event.workflow_run.conclusion == 'success' ||
@@ -54,7 +54,7 @@ jobs:
           echo "Downloaded artifact structure:"
           find downloaded-results -maxdepth 7 -type f
 
-      # 3. Collect Allure results
+      # 3. Collect UI Allure results
       - name: Collect Allure Results
         shell: bash
         run: |
@@ -69,7 +69,7 @@ jobs:
 
           if [ ${#RESULT_DIRS[@]} -eq 0 ]; then
             echo "ERROR: No allure-results directory found."
-            echo "Check run_tests.ps1 and its --alluredir argument."
+            echo "Check run_tests.ps1 and the UI test --alluredir argument."
             exit 1
           fi
 
