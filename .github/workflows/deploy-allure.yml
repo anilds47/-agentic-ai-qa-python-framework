@@ -30,20 +30,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      # 1. Checkout repository
-      - name: Checkout source code
-        uses: actions/checkout@v6
-        with:
-          ref: master
-
-      # 2. Setup Java
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      # 3. Download test results from completed workflow
+      # 1. Download results from the triggering workflow
       - name: Download Playwright Test Results
         uses: actions/download-artifact@v5
         with:
@@ -52,50 +39,74 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: downloaded-results
 
-      # 4. Display downloaded files
+      # 2. Inspect downloaded files
       - name: Inspect Downloaded Results
         run: |
-          echo "Downloaded results:"
-          find downloaded-results -maxdepth 5 -type f
+          echo "Downloaded artifact contents:"
+          find downloaded-results -maxdepth 6 -type f
 
-      # 5. Locate Allure results directory
-      - name: Locate Allure Results
-        id: results
+      # 3. Combine Allure result files
+      - name: Collect Allure Results
         shell: bash
         run: |
-          RESULT_DIR=$(find downloaded-results \
-            -type d -name allure-results -print -quit)
+          mkdir -p combined-allure-results
 
-          if [ -z "$RESULT_DIR" ]; then
-            echo "ERROR: allure-results directory not found."
-            echo "Check the artifact upload path in playwright.yml."
+          mapfile -t RESULT_DIRS < <(
+            find downloaded-results \
+              -type d -name allure-results
+          )
+
+          if [ ${#RESULT_DIRS[@]} -eq 0 ]; then
+            echo "ERROR: No allure-results directory found."
             exit 1
           fi
 
-          echo "Allure results found: $RESULT_DIR"
-          echo "path=$RESULT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Found ${#RESULT_DIRS[@]} Allure results directories."
 
-      # 6. Install Allure CLI
+          for DIR in "${RESULT_DIRS[@]}"; do
+            echo "Collecting: $DIR"
+            find "$DIR" -maxdepth 1 -type f \
+              -exec cp -n {} combined-allure-results/ \;
+          done
+
+          FILE_COUNT=$(find combined-allure-results \
+            -maxdepth 1 -type f | wc -l)
+
+          echo "Collected $FILE_COUNT Allure files."
+
+          if [ "$FILE_COUNT" -eq 0 ]; then
+            echo "ERROR: No Allure result files found."
+            exit 1
+          fi
+
+      # 4. Setup Java
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # 5. Install Allure CLI
       - name: Install Allure
         run: npm install --global allure-commandline
 
-      # 7. Generate Allure HTML report
+      # 6. Generate Allure HTML Report
       - name: Generate Allure HTML Report
         run: |
-          allure generate "${{ steps.results.outputs.path }}" \
+          allure generate combined-allure-results \
             --clean \
             -o allure-report
 
-      # 8. Validate report files
+      # 7. Validate generated report
       - name: Validate Allure Report
         shell: bash
         run: |
-          if [ ! -f "allure-report/index.html" ]; then
+          if [ ! -f allure-report/index.html ]; then
             echo "ERROR: Allure index.html is missing."
             exit 1
           fi
 
-          if [ ! -d "allure-report/data" ]; then
+          if [ ! -d allure-report/data ]; then
             echo "ERROR: Allure data directory is missing."
             exit 1
           fi
@@ -103,13 +114,13 @@ jobs:
           echo "Allure report generated successfully."
           find allure-report -maxdepth 3 -type f | head -100
 
-      # 9. Upload report to GitHub Pages
+      # 8. Upload GitHub Pages artifact
       - name: Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@v4
         with:
           path: allure-report
 
-      # 10. Deploy report
+      # 9. Deploy report to GitHub Pages
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

@@ -61,16 +61,31 @@ jobs:
         run: |
           ./run_tests.ps1 -TestType regression
 
-      # 8. Upload Allure Results and Screenshots
+      # 8. Inspect generated reports
+      - name: Inspect Test Reports
+        if: always()
+        shell: bash
+        run: |
+          echo "Checking reports directory..."
+
+          if [ -d reports ]; then
+            find reports -maxdepth 5 -type f
+          else
+            echo "WARNING: reports directory does not exist."
+          fi
+
+          if [ -d test-results ]; then
+            find test-results -maxdepth 5 -type f
+          fi
+
+      # 9. Upload Allure Results and Screenshots
       - name: Upload Reports and Screenshots
         if: always()
         uses: actions/upload-artifact@v5
         with:
           name: playwright-test-results
           path: |
-            reports/allure-results/
+            reports/
             test-results/
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 30
-
-          
