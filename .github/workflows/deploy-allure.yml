@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   deploy-allure:
+    name: Generate and Deploy Allure Report
     runs-on: ubuntu-latest
 
     environment:
@@ -29,15 +30,21 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      # 1. Setup Java
+      # 1. Checkout repository
+      - name: Checkout source code
+        uses: actions/checkout@v6
+        with:
+          ref: master
+
+      # 2. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
-      # 2. Download Playwright Artifacts
-      - name: Download Playwright Results
+      # 3. Download test results from completed workflow
+      - name: Download Playwright Test Results
         uses: actions/download-artifact@v5
         with:
           name: playwright-test-results
@@ -45,13 +52,13 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: downloaded-results
 
-      # 3. Inspect downloaded files
-      - name: Inspect Downloaded Artifacts
+      # 4. Display downloaded files
+      - name: Inspect Downloaded Results
         run: |
-          echo "Downloaded artifact structure:"
-          find downloaded-results -maxdepth 5 -print
+          echo "Downloaded results:"
+          find downloaded-results -maxdepth 5 -type f
 
-      # 4. Locate Allure Results
+      # 5. Locate Allure results directory
       - name: Locate Allure Results
         id: results
         shell: bash
@@ -60,33 +67,49 @@ jobs:
             -type d -name allure-results -print -quit)
 
           if [ -z "$RESULT_DIR" ]; then
-            echo "ERROR: Allure results not found!"
+            echo "ERROR: allure-results directory not found."
+            echo "Check the artifact upload path in playwright.yml."
             exit 1
           fi
 
-          echo "Found Allure results: $RESULT_DIR"
+          echo "Allure results found: $RESULT_DIR"
           echo "path=$RESULT_DIR" >> "$GITHUB_OUTPUT"
 
-      # 5. Install Allure CLI
+      # 6. Install Allure CLI
       - name: Install Allure
-        run: |
-          npm install --global allure-commandline
+        run: npm install --global allure-commandline
 
-      # 6. Generate Allure HTML Report
+      # 7. Generate Allure HTML report
       - name: Generate Allure HTML Report
         run: |
           allure generate "${{ steps.results.outputs.path }}" \
             --clean \
             -o allure-report
 
-      # 7. Upload Pages Artifact
+      # 8. Validate report files
+      - name: Validate Allure Report
+        shell: bash
+        run: |
+          if [ ! -f "allure-report/index.html" ]; then
+            echo "ERROR: Allure index.html is missing."
+            exit 1
+          fi
+
+          if [ ! -d "allure-report/data" ]; then
+            echo "ERROR: Allure data directory is missing."
+            exit 1
+          fi
+
+          echo "Allure report generated successfully."
+          find allure-report -maxdepth 3 -type f | head -100
+
+      # 9. Upload report to GitHub Pages
       - name: Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@v4
         with:
           path: allure-report
 
-          
-      # 8. Deploy to GitHub Pages
-      - name: Deploy Allure Report
+      # 10. Deploy report
+      - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

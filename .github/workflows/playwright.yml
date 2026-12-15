@@ -70,8 +70,7 @@ jobs:
           path: |
             reports/allure-results/
             test-results/
-            allure-history-reports/
-          if-no-files-found: warn
+          if-no-files-found: ignore
           retention-days: 30
 
           
