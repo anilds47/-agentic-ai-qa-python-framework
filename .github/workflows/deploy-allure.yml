@@ -3,7 +3,8 @@ name: Deploy Allure Report
 
 on:
   workflow_run:
-    workflows: ["Python Playwright Automation"]
+    workflows:
+      - Python Playwright Automation
     types:
       - completed
     branches:
@@ -28,12 +29,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
+      # 1. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
+      # 2. Download Playwright Artifacts
       - name: Download Playwright Results
         uses: actions/download-artifact@v5
         with:
@@ -42,6 +45,13 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: downloaded-results
 
+      # 3. Inspect downloaded files
+      - name: Inspect Downloaded Artifacts
+        run: |
+          echo "Downloaded artifact structure:"
+          find downloaded-results -maxdepth 5 -print
+
+      # 4. Locate Allure Results
       - name: Locate Allure Results
         id: results
         shell: bash
@@ -50,26 +60,32 @@ jobs:
             -type d -name allure-results -print -quit)
 
           if [ -z "$RESULT_DIR" ]; then
-            echo "Allure results not found!"
+            echo "ERROR: Allure results not found!"
             exit 1
           fi
 
+          echo "Found Allure results: $RESULT_DIR"
           echo "path=$RESULT_DIR" >> "$GITHUB_OUTPUT"
 
+      # 5. Install Allure CLI
       - name: Install Allure
-        run: npm install -g allure-commandline
+        run: |
+          npm install --global allure-commandline
 
+      # 6. Generate Allure HTML Report
       - name: Generate Allure HTML Report
         run: |
           allure generate "${{ steps.results.outputs.path }}" \
             --clean \
             -o allure-report
 
+      # 7. Upload Pages Artifact
       - name: Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@v4
         with:
           path: allure-report
 
+      # 8. Deploy to GitHub Pages
       - name: Deploy Allure Report
         id: deployment
         uses: actions/deploy-pages@v4

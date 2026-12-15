@@ -12,8 +12,14 @@ if (-not (Test-Path -LiteralPath $baseDir)) {
 
 $runs = Get-ChildItem -LiteralPath $baseDir -Directory |
     Where-Object {
-        $_.Name -like "run_*" -and
-        (Test-Path -LiteralPath (Join-Path $_.FullName "report\index.html"))
+        if ($_.Name -notlike "run_*") {
+            return $false
+        }
+
+        $newReport = Join-Path $_.FullName "allure-report\index.html"
+        $legacyReport = Join-Path $_.FullName "report\index.html"
+        return (Test-Path -LiteralPath $newReport) -or
+            (Test-Path -LiteralPath $legacyReport)
     } |
     Sort-Object Name -Descending
 
@@ -45,6 +51,9 @@ else {
     }
 }
 
-$reportDir = Join-Path $selectedRun.FullName "report"
+$reportDir = Join-Path $selectedRun.FullName "allure-report"
+if (-not (Test-Path -LiteralPath (Join-Path $reportDir "index.html"))) {
+    $reportDir = Join-Path $selectedRun.FullName "report"
+}
 Write-Host "Opening Allure history report: $($selectedRun.Name)" -ForegroundColor Green
 allure open "$reportDir"

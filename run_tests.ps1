@@ -16,8 +16,8 @@ if ([string]::IsNullOrWhiteSpace($PythonCommand)) {
 
 $baseDir = "allure-history-reports"
 $runDir = Join-Path $baseDir "run_$timestamp"
-$resultsDir = Join-Path $runDir "results"
-$reportDir = Join-Path $runDir "report"
+$resultsDir = Join-Path $runDir "allure-results"
+$reportDir = Join-Path $runDir "allure-report"
 $historyDir = Join-Path $baseDir "history"
 
 New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null

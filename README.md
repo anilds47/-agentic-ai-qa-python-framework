@@ -41,9 +41,10 @@ Create a timestamped Allure history report for every UI test run:
 ```
 
 The report is written to
-`allure-history-reports\run_YYYYMMDD_HHMMSS\report`, with raw results in
-`allure-history-reports\run_YYYYMMDD_HHMMSS\results`. Previous Allure history
-is copied into the current run before report generation. The current report is
+`allure-history-reports\run_YYYYMMDD_HHMMSS\allure-report`, with raw results in
+`allure-history-reports\run_YYYYMMDD_HHMMSS\allure-results`. Both folders are
+stored together in the timestamped run folder. Previous Allure history is
+copied into the current run before report generation. The current report is
 opened automatically, and existing timestamped run folders remain unchanged.
 
 Open a stored historical Allure report:
