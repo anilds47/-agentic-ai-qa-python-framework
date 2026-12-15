@@ -1,8 +1,6 @@
 
 param(
-    [string]$PythonCommand,
-    [ValidateSet("smoke", "regression")]
-    [string]$TestType = "smoke"
+    [string]$PythonCommand
 )
 
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
@@ -22,21 +20,19 @@ $resultsDir = Join-Path $runDir "allure-results"
 $reportDir = Join-Path $runDir "allure-report"
 $historyDir = Join-Path $baseDir "history"
 
+if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_OUTPUT)) {
+    "run_dir=$runDir" | Out-File `
+        -FilePath $env:GITHUB_OUTPUT `
+        -Encoding utf8 `
+        -Append
+}
+
 New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
 New-Item -ItemType Directory -Force -Path $historyDir | Out-Null
 
 Write-Host "Starting UI Automation Tests..." -ForegroundColor Cyan
 
-$testPath = if ($TestType -eq "regression") {
-    "tests/unit"
-}
-else {
-    "tests/ui"
-}
-
-Write-Host "Test type: $TestType ($testPath)" -ForegroundColor Cyan
-
-& $PythonCommand -m pytest $testPath -v `
+& $PythonCommand -m pytest tests/ui -v `
     --alluredir="$resultsDir" --clean-alluredir
 
 $testExitCode = $LASTEXITCODE

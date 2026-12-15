@@ -53,9 +53,10 @@ jobs:
 
       # 6. Run UI tests
       - name: Run UI Tests
+        id: ui-tests
         shell: pwsh
         run: |
-          ./run_tests.ps1 -TestType smoke
+          ./run_tests.ps1
 
       # 7. Inspect Allure results
       - name: Inspect Allure Results
@@ -64,15 +65,17 @@ jobs:
         run: |
           echo "Checking generated reports..."
 
-          if [ -d allure-history-reports ]; then
-            find allure-history-reports -maxdepth 7 -type f
+          RUN_DIR="${{ steps.ui-tests.outputs.run_dir }}"
+
+          if [ -d "$RUN_DIR" ]; then
+            find "$RUN_DIR" -maxdepth 7 -type f
           else
-            echo "Allure history reports directory not found."
+            echo "Current UI run directory not found: $RUN_DIR"
           fi
 
           echo "Checking Allure result JSON files..."
 
-          find allure-history-reports -type f \( \
+          find "$RUN_DIR" -type f \( \
             -name '*-result.json' -o \
             -name '*-container.json' \
           \) -print || true
@@ -84,6 +87,6 @@ jobs:
         with:
           name: playwright-test-results
           path: |
-            allure-history-reports/
+            ${{ steps.ui-tests.outputs.run_dir }}
           if-no-files-found: error
           retention-days: 30
