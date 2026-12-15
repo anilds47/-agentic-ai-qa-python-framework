@@ -85,6 +85,7 @@ jobs:
         with:
           path: allure-report
 
+          
       # 8. Deploy to GitHub Pages
       - name: Deploy Allure Report
         id: deployment
