@@ -59,7 +59,7 @@ jobs:
 
       # 7. Run regression tests
       - name: Run Regression Tests
-        if: success()
+        if: always()
         shell: pwsh
         run: |
           ./run_tests.ps1 -TestType regression
@@ -71,15 +71,15 @@ jobs:
         run: |
           echo "Checking generated reports..."
 
-          if [ -d reports ]; then
-            find reports -maxdepth 6 -type f
+          if [ -d allure-history-reports ]; then
+            find allure-history-reports -maxdepth 7 -type f
           else
-            echo "Reports directory not found."
+            echo "Allure history reports directory not found."
           fi
 
           echo "Checking Allure result JSON files..."
 
-          find reports -type f \( \
+          find allure-history-reports -type f \( \
             -name '*-result.json' -o \
             -name '*-container.json' \
           \) -print || true
