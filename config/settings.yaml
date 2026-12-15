@@ -1,0 +1,19 @@
+
+ollama:
+  base_url: "http://127.0.0.1:11434"
+  model: "qwen2.5:3b"
+  timeout: 300
+
+automation:
+  framework: "playwright"
+  browser: "chromium"
+  headless: true
+
+application:
+  base_url: "http://localhost:3000"
+  login_path: "/login"
+
+test_generation:
+  output_dir: "tests/ui"
+  default_email: "testuser@example.com"
+  default_password: "TestPassword123"

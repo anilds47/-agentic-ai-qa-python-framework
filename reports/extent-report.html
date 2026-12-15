@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UI Extent Report</title>
+  <style>
+    body { margin: 0; background: #07111f; color: #e6edf7; font-family: Arial, sans-serif; }
+    main { max-width: 1200px; margin: auto; padding: 32px; }
+    h1 { margin-bottom: 6px; }
+    .source { color: #8da2bd; margin-bottom: 24px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+    .card, .panel { background: #10243b; border: 1px solid #23415f; border-radius: 12px; padding: 20px; }
+    .card strong { display: block; font-size: 32px; margin-top: 8px; }
+    .panel { margin-top: 20px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; border-bottom: 1px solid #23415f; text-align: left; }
+    th { color: #95a7bd; }
+    .status { padding: 4px 8px; border-radius: 999px; text-transform: capitalize; }
+    .passed { background: #165d3b; color: #89f0bd; }
+    .failed, .error { background: #742e34; color: #ffadb5; }
+    .skipped { background: #71591c; color: #ffe08a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>UI Extent Report</h1>
+    <div class="source">Source: reports\ui-results.xml</div>
+    <div class="source">Generated: 2026-12-15T10:14:45</div>
+    <section class="cards">
+      <div class="card">Total Tests<strong>4</strong></div>
+      <div class="card">Passed<strong>3</strong></div>
+      <div class="card">Failed<strong>1</strong></div>
+      <div class="card">Errors<strong>0</strong></div>
+      <div class="card">Skipped<strong>0</strong></div>
+      <div class="card">Pass Rate<strong>75%</strong></div>
+      <div class="card">Duration<strong>15.045s</strong></div>
+    </section>
+    <section class="panel">
+      <h2>Test Execution Details</h2>
+      <table>
+        <thead><tr><th>Class</th><th>Test</th><th>Status</th><th>Duration</th><th>Detail</th></tr></thead>
+        <tbody><tr><td>tests.ui.test_login</td><td>test_valid_login</td><td><span class="status passed">passed</span></td><td>3.383s</td><td></td></tr><tr><td>tests.ui.test_login</td><td>test_invalid_password</td><td><span class="status passed">passed</span></td><td>2.311s</td><td></td></tr><tr><td>tests.ui.test_login</td><td>test_empty_email</td><td><span class="status passed">passed</span></td><td>2.371s</td><td></td></tr><tr><td>tests.ui.test_login</td><td>test_empty_password</td><td><span class="status failed">failed</span></td><td>6.980s</td><td>AssertionError: Locator expected to have text &#x27;re.compile(&#x27;Your (?:usernam|passwor) is invalid!&#x27;, re.IGNORECASE)&#x27;
+Actual value: Your password is invalid! 
+Call log:
+  - Expect &quot;to_have_text&quot; locator(&quot;#error&quot;) with timeout 5000ms
+  - waiting for locator(&quot;#error&quot;)
+    14 × locator resolved to &lt;div id=&quot;error&quot; class=&quot;show&quot;&gt;Your password is invalid!&lt;/div&gt;
+       - unexpected value &quot;Your password is invalid!&quot;
+
+Aria snapshot:
+- text: Your password is invalid!</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

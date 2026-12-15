@@ -1,0 +1,8 @@
+- requirement-analysis: Analyze user stories, requirements and acceptance criteria before test design.
+- test-case-generation: Generate structured, traceable manual QA test cases from analyzed requirements.
+- ui-automation: Plan reviewed Selenium or Playwright UI automation from approved test cases.
+- api-testing: Design REST API test scenarios and pytest implementation guidance.
+- test-execution: Plan test execution and summarize observed test evidence.
+- failure-analysis: Diagnose observed automation failures using logs and artifacts.
+- self-healing: Suggest safe recovery options for broken UI locators.
+- test-reporting: Produce QA summaries from actual test execution and traceability data.

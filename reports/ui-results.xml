@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="4" time="15.237" timestamp="2026-12-15T10:14:30.180224+05:30" hostname="Anil"><testcase classname="tests.ui.test_login" name="test_valid_login" time="3.383" /><testcase classname="tests.ui.test_login" name="test_invalid_password" time="2.311" /><testcase classname="tests.ui.test_login" name="test_empty_email" time="2.371" /><testcase classname="tests.ui.test_login" name="test_empty_password" time="6.980"><failure message="AssertionError: Locator expected to have text 're.compile('Your (?:usernam|passwor) is invalid!', re.IGNORECASE)'&#10;Actual value: Your password is invalid! &#10;Call log:&#10;  - Expect &quot;to_have_text&quot; locator(&quot;#error&quot;) with timeout 5000ms&#10;  - waiting for locator(&quot;#error&quot;)&#10;    14 × locator resolved to &lt;div id=&quot;error&quot; class=&quot;show&quot;&gt;Your password is invalid!&lt;/div&gt;&#10;       - unexpected value &quot;Your password is invalid!&quot;&#10;&#10;Aria snapshot:&#10;- text: Your password is invalid!">login_page = &lt;src.framework.pages.login_page.LoginPage object at 0x0000023D50A0D5B0&gt;
+
+    @allure.feature("Login")
+    @allure.story("Invalid Password")
+    def test_empty_password(login_page: LoginPage):
+        """Verify empty password validation."""
+    
+        login_page.fill_email(TEST_EMAIL)
+        login_page.submit()
+&gt;       expect(login_page.error_message()).to_have_text(LoginLocators.ERROR_MESSAGE1)
+E       AssertionError: Locator expected to have text 're.compile('Your (?:usernam|passwor) is invalid!', re.IGNORECASE)'
+E       Actual value: Your password is invalid! 
+E       Call log:
+E         - Expect "to_have_text" locator("#error") with timeout 5000ms
+E         - waiting for locator("#error")
+E           14 × locator resolved to &lt;div id="error" class="show"&gt;Your password is invalid!&lt;/div&gt;
+E              - unexpected value "Your password is invalid!"
+E       
+E       Aria snapshot:
+E       - text: Your password is invalid!
+
+tests\ui\test_login.py:80: AssertionError</failure></testcase></testsuite></testsuites>
