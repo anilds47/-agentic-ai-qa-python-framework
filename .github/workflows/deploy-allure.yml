@@ -80,6 +80,11 @@ jobs:
 
             find "$DIR" -maxdepth 1 -type f \
               -exec cp -n {} combined-allure-results/ \;
+
+            if [ -d "$DIR/history" ]; then
+              mkdir -p combined-allure-results/history
+              cp -f "$DIR"/history/* combined-allure-results/history/
+            fi
           done
 
           RESULT_COUNT=$(find combined-allure-results \
@@ -91,6 +96,16 @@ jobs:
           if [ "$RESULT_COUNT" -eq 0 ]; then
             echo "ERROR: No Allure test result JSON files found."
             exit 1
+          fi
+
+          HISTORY_COUNT=$(find combined-allure-results/history \
+            -maxdepth 1 -type f \
+            -name '*.json' 2>/dev/null | wc -l)
+
+          echo "Total history JSON files: $HISTORY_COUNT"
+
+          if [ "$HISTORY_COUNT" -eq 0 ]; then
+            echo "WARNING: No Allure history files found; trend data will be empty."
           fi
 
       # 4. Setup Java
