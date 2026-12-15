@@ -1,0 +1,75 @@
+
+name: Deploy Allure Report
+
+on:
+  workflow_run:
+    workflows: ["Python Playwright Automation"]
+    types:
+      - completed
+    branches:
+      - master
+
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: allure-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy-allure:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download Playwright Results
+        uses: actions/download-artifact@v5
+        with:
+          name: playwright-test-results
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: downloaded-results
+
+      - name: Locate Allure Results
+        id: results
+        shell: bash
+        run: |
+          RESULT_DIR=$(find downloaded-results \
+            -type d -name allure-results -print -quit)
+
+          if [ -z "$RESULT_DIR" ]; then
+            echo "Allure results not found!"
+            exit 1
+          fi
+
+          echo "path=$RESULT_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Install Allure
+        run: npm install -g allure-commandline
+
+      - name: Generate Allure HTML Report
+        run: |
+          allure generate "${{ steps.results.outputs.path }}" \
+            --clean \
+            -o allure-report
+
+      - name: Upload GitHub Pages Artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: allure-report
+
+      - name: Deploy Allure Report
+        id: deployment
+        uses: actions/deploy-pages@v4
