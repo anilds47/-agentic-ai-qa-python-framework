@@ -91,7 +91,6 @@ jobs:
         with:
           name: playwright-test-results
           path: |
-            reports/
-            test-results/
+            allure-history-reports/
           if-no-files-found: error
           retention-days: 30

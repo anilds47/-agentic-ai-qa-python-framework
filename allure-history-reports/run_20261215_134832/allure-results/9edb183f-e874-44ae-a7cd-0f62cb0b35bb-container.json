@@ -1,0 +1,1 @@
+{"uuid": "abdd9634-25d5-496e-80ac-3ce0a0c88ab9", "befores": [{"name": "task", "status": "passed", "start": 1797322714022, "stop": 1797322714022}], "afters": [{"name": "task::<lambda>", "start": 1797322714024}], "start": 1797322714022, "stop": 1797322714024}

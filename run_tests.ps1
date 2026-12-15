@@ -1,6 +1,8 @@
 
 param(
-    [string]$PythonCommand
+    [string]$PythonCommand,
+    [ValidateSet("smoke", "regression")]
+    [string]$TestType = "smoke"
 )
 
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
@@ -25,7 +27,16 @@ New-Item -ItemType Directory -Force -Path $historyDir | Out-Null
 
 Write-Host "Starting UI Automation Tests..." -ForegroundColor Cyan
 
-& $PythonCommand -m pytest tests/ui -v `
+$testPath = if ($TestType -eq "regression") {
+    "tests/unit"
+}
+else {
+    "tests/ui"
+}
+
+Write-Host "Test type: $TestType ($testPath)" -ForegroundColor Cyan
+
+& $PythonCommand -m pytest $testPath -v `
     --alluredir="$resultsDir" --clean-alluredir
 
 $testExitCode = $LASTEXITCODE
