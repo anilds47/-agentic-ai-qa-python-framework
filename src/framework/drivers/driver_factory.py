@@ -17,7 +17,7 @@ class DriverFactory:
         cls,
         browser_name: str = "chromium",
         *,
-        headless: bool = False,# Set to True for headless mode
+        headless: bool = True,# Set to True for headless mode
         viewport: dict[str, int] | None = None,
         launch_options: dict[str, Any] | None = None,
     ) -> Iterator[Page]:
