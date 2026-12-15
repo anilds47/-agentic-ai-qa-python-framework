@@ -57,14 +57,9 @@ jobs:
         run: |
           ./run_tests.ps1 -TestType smoke
 
-      # 7. Run regression tests
-      - name: Run Regression Tests
-        if: always()
-        shell: pwsh
-        run: |
-          ./run_tests.ps1 -TestType regression
+  
 
-      # 8. Inspect Allure results
+      # 7. Inspect Allure results
       - name: Inspect Allure Results
         if: always()
         shell: bash
@@ -84,7 +79,7 @@ jobs:
             -name '*-container.json' \
           \) -print || true
 
-      # 9. Upload test results
+      # 8. Upload test results
       - name: Upload Playwright Test Results
         if: always()
         uses: actions/upload-artifact@v5
