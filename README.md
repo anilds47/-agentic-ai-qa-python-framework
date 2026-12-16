@@ -49,8 +49,19 @@ snapshots are archived under `reports/<suite>/archives/<suite>_<timestamp>/`
 (for example, `reports/api/archives/api_20261216_174332/`).
 `-NoOpenReport` generates and archives the report without opening it, which is
 useful in CI.
-GitHub Pages publishes reports under `reports/<suite>/`, with the latest run
-and timestamped suite archives kept separate.
+
+Generate the Allure report portal locally:
+
+```powershell
+python generate_report_portal.py
+```
+
+The portal scans `reports/ui/`, `reports/api/`, and `reports/all/` for report
+folders containing `index.html`, then writes `index.html` in the repository
+root. The deployment workflow runs the same generator against `site/reports`
+and writes the Pages portal to `site/index.html`, with the current run linked
+as the latest report for its suite. GitHub Pages publishes reports under
+`reports/<suite>/`, including the latest run and timestamped archives.
 
 The API suite uses GET requests only and closes its HTTP session after the
 run. No server-side cleanup is required. Set `REQRES_BASE_URL` to target an

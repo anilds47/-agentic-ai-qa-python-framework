@@ -158,12 +158,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # 4. Install Allure
+      # 4. Setup Python for the report portal
+      - name: Setup Python
+        if: steps.check-results.outputs.has_results == 'true'
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # 5. Install Allure
       - name: Install Allure
         if: steps.check-results.outputs.has_results == 'true'
         run: npm install --global allure-commandline
 
-      # 5. Create website structure
+      # 6. Create website structure
       - name: Prepare Report Website
         if: steps.check-results.outputs.has_results == 'true'
         shell: bash
@@ -195,7 +202,7 @@ jobs:
           echo "RUN_NAME=run-${RUN_NUMBER}-${RUN_ID}" >> "$GITHUB_ENV"
           echo "SUITE=$SUITE" >> "$GITHUB_ENV"
 
-      # 6. Generate latest report
+      # 7. Generate latest report
       - name: Generate Latest Allure Report
         if: steps.check-results.outputs.has_results == 'true'
         shell: bash
@@ -227,7 +234,7 @@ jobs:
             --clean \
             -o "site/reports/$SUITE/$RUN_NAME"
 
-      # 7. Publish timestamped suite archives and legacy UI history
+      # 8. Publish timestamped suite archives and legacy UI history
       - name: Publish Archived Allure Reports
         if: steps.check-results.outputs.has_results == 'true'
         shell: bash
@@ -279,64 +286,17 @@ jobs:
             )
           fi
 
-      # 8. Create suite-aware report history index
-      - name: Create Report History Dashboard
+      # 9. Generate the report portal
+      - name: Generate Report Portal
         if: steps.check-results.outputs.has_results == 'true'
-        shell: bash
         run: |
-          cat > site/index.html <<EOF
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <title>Allure Execution History</title>
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <style>
-              body {
-                font-family: Arial, sans-serif;
-                background: #20242e;
-                color: white;
-                padding: 35px;
-              }
-              h1 { color: #61d98a; }
-              a { color: #65b5ff; }
-              .report {
-                background: #303746;
-                padding: 18px;
-                margin: 12px 0;
-                border-radius: 8px;
-              }
-            </style>
-          </head>
-          <body>
-            <h1>Allure Test Execution History</h1>
-            <h2>Latest $SUITE Execution</h2>
-            <div class="report">
-              <a href="reports/$SUITE/$RUN_NAME/">Open Latest $SUITE Report</a>
-            </div>
-            <h2>Available Reports</h2>
-          EOF
+          python generate_report_portal.py \
+            --reports-dir site/reports \
+            --output site/index.html \
+            --latest-suite "$SUITE" \
+            --latest-report "$RUN_NAME"
 
-          while IFS= read -r INDEX_FILE; do
-            REPORT_DIR="${INDEX_FILE%/index.html}"
-            REPORT_LINK="${REPORT_DIR#site/}"
-            if [ "$REPORT_LINK" != "reports/$SUITE/$RUN_NAME" ]; then
-              printf "<div class='report'><a href='%s/'>%s</a></div>\n" \
-                "$REPORT_LINK" "$REPORT_LINK" >> site/index.html
-            fi
-          done < <(
-            find site/reports \
-              -mindepth 3 \
-              -maxdepth 3 \
-              -type f \
-              -name index.html \
-              -print |
-              sort -r
-          )
-
-          echo "</body></html>" >> site/index.html
-
-
-      # 9. Upload complete website
+      # 10. Upload complete website
       - name: Upload GitHub Pages Artifact
         if: steps.check-results.outputs.has_results == 'true'
         uses: actions/upload-pages-artifact@v5
@@ -377,7 +337,7 @@ jobs:
           echo "::error::GitHub Pages artifact was not visible after 12 checks."
           exit 1
 
-      # 10. Deploy
+      # 11. Deploy
       - name: Deploy Allure Reports
         if: steps.check-results.outputs.has_results == 'true'
         id: deployment
