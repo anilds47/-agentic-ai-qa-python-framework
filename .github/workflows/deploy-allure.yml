@@ -18,15 +18,13 @@ permissions:
 
 concurrency:
   group: allure-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy-allure:
-    name: Generate and Deploy Allure Report
+    name: Generate and Deploy Allure Reports
     runs-on: ubuntu-latest
 
-    # Deploy reports from both successful and failed test runs.
-    # Pull-request-triggered runs are excluded.
     if: >
       (github.event.workflow_run.conclusion == 'success' ||
       github.event.workflow_run.conclusion == 'failure') &&
@@ -37,8 +35,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      # 1. Download artifact from the triggering workflow
-      - name: Download Playwright Test Results
+      # 1. Checkout repository to access archived results
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+        with:
+          ref: master
+
+      # 2. Download current execution results
+      - name: Download Playwright Results
         uses: actions/download-artifact@v5
         with:
           name: playwright-test-results
@@ -47,113 +51,148 @@ jobs:
           repository: ${{ github.repository }}
           path: downloaded-results
 
-      # 2. Inspect downloaded files
-      - name: Inspect Downloaded Artifact
-        shell: bash
-        run: |
-          echo "Downloaded artifact structure:"
-          find downloaded-results -maxdepth 7 -type f
-
-      # 3. Collect Allure results
-      - name: Collect Allure Results
-        shell: bash
-        run: |
-          mkdir -p combined-allure-results
-
-          echo "Searching for Allure result directories..."
-
-          mapfile -t RESULT_DIRS < <(
-            find downloaded-results \
-              -type d -name allure-results
-          )
-
-          if [ ${#RESULT_DIRS[@]} -eq 0 ]; then
-            echo "ERROR: No allure-results directory found."
-            echo "Check run_tests.ps1 and its --alluredir argument."
-            exit 1
-          fi
-
-          echo "Found ${#RESULT_DIRS[@]} result directories."
-
-          for DIR in "${RESULT_DIRS[@]}"; do
-            echo "Collecting results from: $DIR"
-
-            find "$DIR" -maxdepth 1 -type f \
-              -exec cp -n {} combined-allure-results/ \;
-
-            if [ -d "$DIR/history" ]; then
-              mkdir -p combined-allure-results/history
-              cp -f "$DIR"/history/* combined-allure-results/history/
-            fi
-          done
-
-          RESULT_COUNT=$(find combined-allure-results \
-            -maxdepth 1 -type f \
-            -name '*-result.json' | wc -l)
-
-          echo "Total test result files: $RESULT_COUNT"
-
-          if [ "$RESULT_COUNT" -eq 0 ]; then
-            echo "ERROR: No Allure test result JSON files found."
-            exit 1
-          fi
-
-          HISTORY_COUNT=$(find combined-allure-results/history \
-            -maxdepth 1 -type f \
-            -name '*.json' 2>/dev/null | wc -l)
-
-          echo "Total history JSON files: $HISTORY_COUNT"
-
-          if [ "$HISTORY_COUNT" -eq 0 ]; then
-            echo "WARNING: No Allure history files found; trend data will be empty."
-          fi
-
-      # 4. Setup Java
+      # 3. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
-      # 5. Install Allure CLI
+      # 4. Install Allure
       - name: Install Allure
-        run: |
-          npm install --global allure-commandline
+        run: npm install --global allure-commandline
 
-      # 6. Generate Allure report
-      - name: Generate Allure HTML Report
-        run: |
-          allure generate combined-allure-results \
-            --clean \
-            -o allure-report
-
-      # 7. Validate generated report
-      - name: Validate Allure Report
+      # 5. Create website structure
+      - name: Prepare Report Website
         shell: bash
         run: |
-          if [ ! -f allure-report/index.html ]; then
-            echo "ERROR: Allure index.html not found."
+          mkdir -p site/reports
+
+          RUN_NUMBER="${{ github.event.workflow_run.run_number }}"
+          RUN_ID="${{ github.event.workflow_run.id }}"
+
+          echo "RUN_NAME=run-${RUN_NUMBER}-${RUN_ID}" >> "$GITHUB_ENV"
+
+      # 6. Generate latest report
+      - name: Generate Latest Allure Report
+        shell: bash
+        run: |
+          mapfile -t RESULT_DIRS < <(
+            find downloaded-results \
+              -type d -name allure-results
+          )
+
+          if [ ${#RESULT_DIRS[@]} -eq 0 ]; then
+            echo "No current Allure results found"
             exit 1
           fi
 
-          if [ ! -d allure-report/data ]; then
-            echo "ERROR: Allure data directory not found."
-            exit 1
+          mkdir -p combined-allure-results
+
+          for DIR in "${RESULT_DIRS[@]}"; do
+            find "$DIR" -maxdepth 1 -type f \
+              -exec cp -n {} combined-allure-results/ \;
+
+            if [ -d "$DIR/history" ]; then
+              mkdir -p combined-allure-results/history
+              cp -f "$DIR"/history/* \
+                combined-allure-results/history/
+            fi
+          done
+
+          allure generate combined-allure-results \
+            --clean \
+            -o "site/reports/$RUN_NAME"
+
+      # 7. Generate reports from existing historical results
+      - name: Generate Previous Allure Reports
+        shell: bash
+        run: |
+          if [ ! -d "allure-history-reports" ]; then
+            echo "No archived reports directory found."
+            exit 0
           fi
 
-          echo "Allure report generated successfully."
+          while IFS= read -r -d '' DIR; do
+            PARENT="$(basename "$(dirname "$DIR")")"
 
-          echo "Report contents:"
-          find allure-report -maxdepth 4 -type f | head -100
+            echo "Generating historical report: $PARENT"
 
-      # 8. Upload Pages artifact
+            allure generate "$DIR" \
+              --clean \
+              -o "site/reports/$PARENT"
+
+          done < <(
+            find allure-history-reports \
+              -mindepth 2 \
+              -type d \
+              -name allure-results \
+              -print0
+          )
+
+      # 8. Create report history index
+      - name: Create Report History Dashboard
+        shell: bash
+        run: |
+          cat > site/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>Allure Execution History</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>
+              body {
+                font-family: Arial, sans-serif;
+                background: #20242e;
+                color: white;
+                padding: 35px;
+              }
+              h1 { color: #61d98a; }
+              a { color: #65b5ff; }
+              .report {
+                background: #303746;
+                padding: 18px;
+                margin: 12px 0;
+                border-radius: 8px;
+              }
+            </style>
+          </head>
+          <body>
+            <h1>Allure Test Execution History</h1>
+            <h2>Latest Execution</h2>
+            <div class="report">
+              <a href="reports/REPORT_NAME/">Open Latest Report</a>
+            </div>
+            <h2>Previous Executions</h2>
+          EOF
+
+          # Insert the current report name
+          sed -i "s/REPORT_NAME/$RUN_NAME/" site/index.html
+
+          # Add older reports
+          for DIR in $(find site/reports \
+            -mindepth 1 -maxdepth 1 -type d | sort -r); do
+
+            NAME="$(basename "$DIR")"
+
+            if [ "$NAME" != "$RUN_NAME" ] &&
+               [ -f "$DIR/index.html" ]; then
+
+              echo "<div class='report'><a href='reports/$NAME/'>$NAME</a></div>" \
+                >> site/index.html
+            fi
+          done
+
+          echo "</body></html>" >> site/index.html
+
+
+      # 9. Upload complete website
       - name: Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          path: allure-report
-          name: github-pages
+          path: site
 
-      # 9. Deploy report
-      - name: Deploy Allure Report
+      # 10. Deploy
+      - name: Deploy Allure Reports
         id: deployment
         uses: actions/deploy-pages@v4
