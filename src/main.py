@@ -13,7 +13,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--task",
         required=True,
-        choices=["test-cases", "ui-automation", "api-automation"],
+        choices=[
+            "test-cases",
+            "ui-automation",
+            "api-testing",
+            "api-automation",
+        ],
     )
     parser.add_argument(
         "--requirement",

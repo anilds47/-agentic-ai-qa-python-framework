@@ -23,6 +23,7 @@ Example:
 python -m src.main --task test-cases --requirement "A registered user can sign in with valid credentials."
 python -m src.main --task test-cases --input-file requirements.docx --export-excel generated/test-cases.xlsx
 python -m src.main --task ui-automation --requirement "user validate the product filter"
+python -m src.main --task api-testing --requirement "Validate GET https://reqres.in/api/users?page=2"
 ```
 
 Generate an HTML dashboard from UI test results:
@@ -33,6 +34,25 @@ python -m src.report_generator
 ```
 
 The Extent-style report is written to `reports/extent-report.html`.
+
+Run the read-only ReqRes API tests:
+
+```powershell
+python -m pytest tests/api -v `
+    --alluredir=allure-current-reports/allure-results `
+    --clean-alluredir
+allure generate allure-current-reports/allure-results `
+    --clean `
+    -o allure-current-reports/allure-report
+```
+
+The suite uses GET requests only and closes its HTTP session after the run. No
+server-side cleanup is required. Set `REQRES_BASE_URL` to target an approved
+compatible test environment. The anonymous ReqRes demo endpoint has a low
+daily limit; set `REQRES_API_KEY` to your own ReqRes key (for example, through
+your terminal environment or CI secrets) to avoid relying on the shared
+keyless quota. Do not hard-code or commit the key. `--clean-alluredir` clears
+previous results in that report directory before the test run.
 
 Create a timestamped Allure history report for every UI test run:
 

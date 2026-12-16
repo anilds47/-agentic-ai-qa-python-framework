@@ -1,1 +1,0 @@
-{"uuid": "81067679-6885-4d74-94ad-6cfca0030df9", "befores": [{"name": "skill", "status": "passed", "start": 1797322714056, "stop": 1797322714056}], "afters": [{"name": "skill::<lambda>", "start": 1797322714056}], "start": 1797322714056, "stop": 1797322714056}

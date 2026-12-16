@@ -1,5 +1,0 @@
-"DESCRIPTION","DURATION IN MS","NAME","PARENT SUITE","START TIME","STATUS","STOP TIME","SUB SUITE","SUITE","TEST CLASS","TEST METHOD"
-"Verify invalid password displays an error.","79","test_invalid_password","tests.ui","2026-12-15","passed","2026-12-15","","test_login","",""
-"Verify login using valid credentials.","1474","test_valid_login","tests.ui","2026-12-15","passed","2026-12-15","","test_login","",""
-"Verify empty email validation.","75","test_empty_email","tests.ui","2026-12-15","passed","2026-12-15","","test_login","",""
-"Verify empty password validation.","72","test_empty_password","tests.ui","2026-12-15","passed","2026-12-15","","test_login","",""

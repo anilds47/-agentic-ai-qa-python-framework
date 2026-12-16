@@ -103,8 +103,8 @@ class QAOrchestrator:
         if task == "ui-automation":
             return self._execute_ui_automation(requirement)
 
-        elif task == "api-automation":
-            return self._execute_api_automation(requirement)
+        elif task in {"api-testing", "api-automation"}:
+            return self.run("api-testing", requirement)
 
         else:
             raise ValueError(f"Unsupported task: {task}")
@@ -132,14 +132,3 @@ class QAOrchestrator:
         print(f"[ORCHESTRATOR] Generated file: {generated_file}")
 
         return generated_file
-
-    def _execute_api_automation(self, requirement: str):
-        """
-        API generator integration point.
-
-        Connect your APIGenerator here when it is implemented.
-        """
-
-        raise NotImplementedError(
-            "API automation generator has not been connected yet."
-        )

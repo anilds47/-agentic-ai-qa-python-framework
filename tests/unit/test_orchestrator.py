@@ -83,3 +83,21 @@ def test_orchestrator_rejects_missing_test_case_fields(tmp_path):
 
     with pytest.raises(ValidationError):
         orchestrator.run("test-cases", "A registered user can sign in.")
+
+
+@pytest.mark.parametrize("task", ["api-testing", "api-automation"])
+def test_orchestrator_routes_api_tasks_to_api_testing(
+    task: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    orchestrator = QAOrchestrator()
+    run = Mock(return_value='{"task": "api-testing", "data": {}}')
+    monkeypatch.setattr(orchestrator, "run", run)
+
+    result = orchestrator.execute(task, "Test GET /api/users pagination.")
+
+    assert result == '{"task": "api-testing", "data": {}}'
+    run.assert_called_once_with(
+        "api-testing",
+        "Test GET /api/users pagination.",
+    )

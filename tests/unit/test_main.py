@@ -78,3 +78,29 @@ def test_main_exports_test_cases_from_input_file(
         input_files=["requirements.docx"],
     )
     assert "Exported test cases" in capsys.readouterr().out
+
+
+def test_main_accepts_api_testing_task(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    orchestrator = Mock()
+    orchestrator.execute.return_value = '{"task": "api-testing"}'
+    monkeypatch.setattr(
+        src.main,
+        "QAOrchestrator",
+        Mock(return_value=orchestrator),
+    )
+
+    src.main.main([
+        "--task",
+        "api-testing",
+        "--requirement",
+        "Test GET /api/users pagination.",
+    ])
+
+    orchestrator.execute.assert_called_once_with(
+        task="api-testing",
+        requirement="Test GET /api/users pagination.",
+    )
+    assert "api-testing" in capsys.readouterr().out
