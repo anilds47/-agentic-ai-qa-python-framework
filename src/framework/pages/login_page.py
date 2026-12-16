@@ -1,5 +1,6 @@
 """Page Object Model classes for UI automation."""
 
+import allure
 from playwright.sync_api import Locator, Page
 
 from src.framework.locators.login_locators import LoginLocators
@@ -14,7 +15,10 @@ class LoginPage(BasePage):
         super().__init__(page)
 
     def open(self, base_url: str) -> None:
-        self.navigate(f"{base_url.rstrip('/')}{LoginLocators.LOGIN_PATH}")
+        with allure.step("Open login page"):
+            self.navigate(
+                f"{base_url.rstrip('/')}{LoginLocators.LOGIN_PATH}"
+            )
 
     def email_input(self) -> Locator:
         return UIUtils.resolve_locator([
@@ -105,6 +109,7 @@ class LoginPage(BasePage):
         self.click(self.login_button(), name="Login")
 
     def login(self, email: str, password: str) -> None:
-        self.fill_email(email)
-        self.fill_password(password)
-        self.submit()
+        with allure.step("Log in"):
+            self.fill_email(email)
+            self.fill_password(password)
+            self.submit()

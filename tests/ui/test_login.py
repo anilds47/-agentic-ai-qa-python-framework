@@ -48,9 +48,10 @@ def test_valid_login(login_page: LoginPage):
 
     # Replace with the actual post-login URL or
     # a reliable dashboard element in your application.
-    expect(login_page.page).not_to_have_url(
-        re.compile(r".*/login/?$")
-    )
+    with allure.step("Assert login completed successfully"):
+        expect(login_page.page).not_to_have_url(
+            re.compile(r".*/login/?$")
+        )
 
 
 def test_invalid_password(login_page: LoginPage):
@@ -60,8 +61,10 @@ def test_invalid_password(login_page: LoginPage):
     login_page.fill_password("WrongPassword123")
     login_page.submit()
 
-    #expect(login_page.error_message()).to_be_visible()
-    expect(login_page.error_message()).to_have_text(LoginLocators.ERROR_MESSAGE)
+    with allure.step("Assert invalid password error is displayed"):
+        expect(login_page.error_message()).to_have_text(
+            LoginLocators.ERROR_MESSAGE
+        )
 
 
 def test_empty_email(login_page: LoginPage):
@@ -69,8 +72,11 @@ def test_empty_email(login_page: LoginPage):
 
     login_page.fill_password(TEST_PASSWORD)
     login_page.submit()
-    expect(login_page.error_message()).to_have_text(LoginLocators.ERROR_MESSAGE)
- 
+    with allure.step("Assert empty email validation is displayed"):
+        expect(login_page.error_message()).to_have_text(
+            LoginLocators.ERROR_MESSAGE
+        )
+
 
 @allure.feature("Login")
 @allure.story("Invalid Password")
@@ -79,6 +85,9 @@ def test_empty_password(login_page: LoginPage):
 
     login_page.fill_email(TEST_EMAIL)
     login_page.submit()
-    expect(login_page.error_message()).to_have_text(LoginLocators.ERROR_MESSAGE1)
+    with allure.step("Assert empty password validation is displayed"):
+        expect(login_page.error_message()).to_have_text(
+            LoginLocators.ERROR_MESSAGE1
+        )
 
 
