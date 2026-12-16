@@ -19,7 +19,6 @@ on:
         options:
           - ui
           - api
-          - mobile
           - all
         default: ui
 
@@ -29,7 +28,7 @@ permissions:
 jobs:
   playwright-tests:
     name: ${{ github.event.inputs.test_suite || 'ui' }} Automation Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     env:
       TEST_SUITE: ${{ github.event.inputs.test_suite || 'ui' }}
@@ -61,6 +60,7 @@ jobs:
 
       # 5. Install Playwright browsers
       - name: Install Playwright Browsers
+        if: ${{ env.TEST_SUITE != 'api' }}
         run: |
           python -m playwright install --with-deps chromium
 
@@ -89,7 +89,29 @@ jobs:
 
             "run_dir=$runDir" >> $env:GITHUB_OUTPUT
 
-            pytest tests/ --alluredir="$resultsDir"
+            if ($suite -eq "api") {
+
+              $apiTestDir = "tests/api"
+
+              if (-not (Test-Path -LiteralPath $apiTestDir -PathType Container)) {
+                Write-Error "API test suite selected, but '$apiTestDir' does not exist."
+                exit 1
+              }
+
+              pytest "$apiTestDir" --alluredir="$resultsDir"
+
+            }
+            elseif ($suite -eq "all") {
+
+              pytest tests/ --alluredir="$resultsDir"
+
+            }
+            else {
+
+              Write-Error "Invalid test suite: $suite"
+              exit 1
+
+            }
           }
 
       # 7. Inspect Allure Results
