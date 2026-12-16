@@ -1,8 +1,0 @@
-"DESCRIPTION","DURATION IN MS","NAME","PARENT SUITE","START TIME","STATUS","STOP TIME","SUB SUITE","SUITE","TEST CLASS","TEST METHOD"
-"","345","Validate GET users page 2","tests.api","2026-12-16","failed","2026-12-16","","test_reqres_users_api","",""
-"","312","test_users_pagination_scenarios[boundary-missing-page]","tests.api","2026-12-16","passed","2026-12-16","","test_reqres_users_api","",""
-"","330","test_users_pagination_scenarios[boundary-page-0]","tests.api","2026-12-16","passed","2026-12-16","","test_reqres_users_api","",""
-"","320","test_users_pagination_scenarios[negative-page-minus-1]","tests.api","2026-12-16","passed","2026-12-16","","test_reqres_users_api","",""
-"","304","test_users_pagination_scenarios[negative-page-abc]","tests.api","2026-12-16","passed","2026-12-16","","test_reqres_users_api","",""
-"","334","test_users_pagination_scenarios[boundary-page-999]","tests.api","2026-12-16","passed","2026-12-16","","test_reqres_users_api","",""
-"","328","test_users_pagination_scenarios[positive-page-1]","tests.api","2026-12-16","passed","2026-12-16","","test_reqres_users_api","",""
