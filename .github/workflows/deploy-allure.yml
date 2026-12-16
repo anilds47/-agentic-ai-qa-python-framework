@@ -66,6 +66,90 @@ jobs:
             echo "has_results=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Find Previous Pages Artifact
+        id: previous-pages
+        if: steps.check-results.outputs.has_results == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CURRENT_DEPLOY_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          RUNS_JSON="$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/deploy-allure.yml/runs?branch=master&status=completed&per_page=100")"
+
+          RUN_IDS="$(printf '%s' "$RUNS_JSON" | jq -r \
+            --arg current "$CURRENT_DEPLOY_RUN_ID" \
+            '.workflow_runs[]
+              | select(.conclusion == "success" and (.id | tostring) != $current)
+              | .id')"
+
+          PREVIOUS_RUN_ID=""
+          while IFS= read -r CANDIDATE_RUN_ID; do
+            [ -n "$CANDIDATE_RUN_ID" ] || continue
+            ARTIFACTS_JSON="$(curl --fail --silent --show-error \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/artifacts?per_page=100")"
+
+            if printf '%s' "$ARTIFACTS_JSON" | jq -e \
+              '[.artifacts[]
+                | select(.name == "github-pages" and .expired == false)]
+               | length > 0' >/dev/null; then
+              PREVIOUS_RUN_ID="$CANDIDATE_RUN_ID"
+              break
+            fi
+          done <<< "$RUN_IDS"
+
+          echo "run_id=$PREVIOUS_RUN_ID" >> "$GITHUB_OUTPUT"
+          if [ -n "$PREVIOUS_RUN_ID" ]; then
+            echo "Previous Pages artifact is from run $PREVIOUS_RUN_ID."
+          else
+            echo "No previous Pages artifact found; creating the initial site."
+          fi
+
+      - name: Download Previous Pages Artifact
+        if: >-
+          steps.check-results.outputs.has_results == 'true' &&
+          steps.previous-pages.outputs.run_id != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          run-id: ${{ steps.previous-pages.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: previous-pages
+
+      - name: Restore Previous Pages Site
+        if: >-
+          steps.check-results.outputs.has_results == 'true' &&
+          steps.previous-pages.outputs.run_id != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ARTIFACT_TAR="$(find previous-pages \
+            -type f \
+            -name artifact.tar \
+            -print \
+            -quit)"
+          if [ -z "$ARTIFACT_TAR" ]; then
+            echo "::error::Previous Pages artifact did not contain artifact.tar."
+            exit 1
+          fi
+
+          mkdir -p site
+          tar -xf "$ARTIFACT_TAR" -C site
+          if [ ! -f site/index.html ]; then
+            echo "::error::Previous Pages artifact did not restore site/index.html."
+            exit 1
+          fi
+
       # 3. Setup Java
       - name: Setup Java
         if: steps.check-results.outputs.has_results == 'true'
@@ -258,6 +342,7 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: site
+          retention-days: 30
 
       # 10. Deploy
       - name: Deploy Allure Reports
