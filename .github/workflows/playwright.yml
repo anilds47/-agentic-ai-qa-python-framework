@@ -18,6 +18,8 @@ on:
         type: choice
         options:
           - ui
+          - api
+          - mobile
           - all
         default: ui
 
