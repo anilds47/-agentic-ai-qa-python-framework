@@ -7,7 +7,9 @@ from playwright.sync_api import Locator, Page
 
 from src.framework.drivers import driver_factory
 from src.framework.drivers.driver_factory import DriverFactory
+from src.framework.locators.login_locators import LoginLocators
 from src.framework.pages.login_page import LoginPage
+from src.framework.utils.action_logger import ActionLogger
 from src.framework.utils.ui_utils import LocatorCandidate, UIUtils
 
 
@@ -40,6 +42,10 @@ class FakeLocator:
 class FakePage:
     def __init__(self) -> None:
         self.locators: dict[str, FakeLocator] = {}
+        self.navigated_to: str | None = None
+
+    def goto(self, url: str) -> None:
+        self.navigated_to = url
 
     def get_by_label(self, locator: Any) -> FakeLocator:
         key = f"{locator.pattern}_label"
@@ -95,6 +101,28 @@ def test_login_page_uses_shared_ui_methods() -> None:
     assert email.filled == ["user@example.com"]
     assert password.filled == ["password"]
     assert button.clicked
+
+
+def test_login_page_logs_actions_without_credentials(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    page = FakePage()
+    login_page = LoginPage(cast(Page, page))
+    caplog.set_level("INFO", logger=ActionLogger.logger.name)
+
+    login_page.open("https://example.test/")
+    login_page.login("private@example.com", "secret-password")
+
+    assert page.navigated_to == (
+        f"https://example.test{LoginLocators.LOGIN_PATH}"
+    )
+    assert "AFTER NAVIGATE" in caplog.text
+    assert "BEFORE FILL: Email" in caplog.text
+    assert "BEFORE FILL: Password" in caplog.text
+    assert "AFTER CLICK: Login" in caplog.text
+    assert "********" in caplog.text
+    assert "private@example.com" not in caplog.text
+    assert "secret-password" not in caplog.text
 
 
 def test_login_page_uses_unique_fallback_locator() -> None:

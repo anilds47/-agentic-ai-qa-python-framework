@@ -13,6 +13,7 @@ from playwright.sync_api import expect
 from src.framework.drivers.driver_factory import DriverFactory
 from src.framework.locators.login_locators import LoginLocators
 from src.framework.pages.login_page import LoginPage
+from src.framework.utils.action_logger import ActionLogger
 
 
 BASE_URL = os.getenv(
@@ -32,7 +33,8 @@ TEST_PASSWORD = os.getenv(
 
 
 @pytest.fixture
-def login_page() -> Iterator[LoginPage]:
+def login_page(request: pytest.FixtureRequest) -> Iterator[LoginPage]:
+    ActionLogger.info(f"TEST START: {request.node.nodeid}")
     with DriverFactory.create_page() as page:
         login = LoginPage(page)
         login.open(BASE_URL)

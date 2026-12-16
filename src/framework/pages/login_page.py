@@ -3,17 +3,18 @@
 from playwright.sync_api import Locator, Page
 
 from src.framework.locators.login_locators import LoginLocators
+from src.framework.pages.base_page import BasePage
 from src.framework.utils.ui_utils import LocatorCandidate, UIUtils
 
 
-class LoginPage:
+class LoginPage(BasePage):
     """Actions and controls for the login page."""
 
     def __init__(self, page: Page) -> None:
-        self.page = page
+        super().__init__(page)
 
     def open(self, base_url: str) -> None:
-        self.page.goto(f"{base_url.rstrip('/')}{LoginLocators.LOGIN_PATH}")
+        self.navigate(f"{base_url.rstrip('/')}{LoginLocators.LOGIN_PATH}")
 
     def email_input(self) -> Locator:
         return UIUtils.resolve_locator([
@@ -85,13 +86,23 @@ class LoginPage:
         ])
 
     def fill_email(self, email: str) -> None:
-        UIUtils.fill(self.email_input(), email)
+        self.fill(
+            self.email_input(),
+            email,
+            name="Email",
+            sensitive=True,
+        )
 
     def fill_password(self, password: str) -> None:
-        UIUtils.fill(self.password_input(), password)
+        self.fill(
+            self.password_input(),
+            password,
+            name="Password",
+            sensitive=True,
+        )
 
     def submit(self) -> None:
-        UIUtils.click(self.login_button())
+        self.click(self.login_button(), name="Login")
 
     def login(self, email: str, password: str) -> None:
         self.fill_email(email)
