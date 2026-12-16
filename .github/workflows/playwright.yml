@@ -68,51 +68,19 @@ jobs:
       - name: Run ${{ env.TEST_SUITE }} Tests
         id: test-execution
         shell: pwsh
+        env:
+          REQRES_API_KEY: ${{ (github.event.inputs.test_suite == 'api' || github.event.inputs.test_suite == 'all') && secrets.REQRES_API_KEY || '' }}
         run: |
           $suite = $env:TEST_SUITE
-
           Write-Host "Selected Test Suite: $suite"
-
-          if ($suite -eq "ui") {
-
-            Write-Host "Executing UI tests using run_tests.ps1"
-
-            ./run_tests.ps1
-
-          }
-          else {
-
-            $runDir = "allure-current-reports"
-            $resultsDir = Join-Path $runDir "allure-results"
-
-            New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
-
-            "run_dir=$runDir" >> $env:GITHUB_OUTPUT
-
-            if ($suite -eq "api") {
-
-              $apiTestDir = "tests/api"
-
-              if (-not (Test-Path -LiteralPath $apiTestDir -PathType Container)) {
-                Write-Error "API test suite selected, but '$apiTestDir' does not exist."
-                exit 1
-              }
-
-              pytest "$apiTestDir" --alluredir="$resultsDir"
-
-            }
-            elseif ($suite -eq "all") {
-
-              pytest tests/ --alluredir="$resultsDir"
-
-            }
-            else {
-
-              Write-Error "Invalid test suite: $suite"
-              exit 1
-
-            }
-          }
+          $runDir = Join-Path "reports" $suite
+          New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+          Set-Content -LiteralPath (Join-Path $runDir "suite.txt") `
+            -Value $suite `
+            -Encoding utf8 `
+            -NoNewline
+          "run_dir=$runDir" >> $env:GITHUB_OUTPUT
+          ./run_tests.ps1 -Module $suite -NoOpenReport
 
       # 7. Inspect Allure Results
       - name: Inspect Allure Results

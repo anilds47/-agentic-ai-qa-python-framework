@@ -1,0 +1,3 @@
+"BROKEN","EPIC","FAILED","FEATURE","PASSED","SKIPPED","STORY","UNKNOWN"
+"0","API Automation","1","Users API","0","0","GET users pagination","0"
+"0","API Automation","0","Users API","6","0","Pagination negative and boundary scenarios","0"

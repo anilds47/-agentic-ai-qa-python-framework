@@ -1,0 +1,11 @@
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:81 TEST START: tests/ui/test_login.py::test_valid_login
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:47 BEFORE NAVIGATE: https://practicetestautomation.com/practice-test-login
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:58 AFTER NAVIGATE: https://practicetestautomation.com/practice-test-login | Duration: 3.098s
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:81 ENTERING TEXT INTO: Email | Value: ********
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:47 BEFORE FILL: Email
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:58 AFTER FILL: Email | Duration: 0.007s
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:81 ENTERING TEXT INTO: Password | Value: ********
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:47 BEFORE FILL: Password
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:58 AFTER FILL: Password | Duration: 0.004s
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:47 BEFORE CLICK: Login
+[32mINFO    [0m PLAYWRIGHT_AUTOMATION:action_logger.py:58 AFTER CLICK: Login | Duration: 1.319s

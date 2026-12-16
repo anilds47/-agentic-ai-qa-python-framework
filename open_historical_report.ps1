@@ -1,59 +1,78 @@
 param(
+    [ValidateSet("ui", "api", "all", "mobile")]
+    [string]$Module = "ui",
+
     [string]$RunName
 )
 
-$projectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$baseDir = Join-Path $projectDir "allure-history-reports"
+$ProjectRoot = $PSScriptRoot
+$ArchivePath = Join-Path $ProjectRoot "reports\$Module\archives"
+$LegacyArchivePath = Join-Path $ProjectRoot "allure-history-reports"
+$UseLegacyLayout = $false
 
-if (-not (Test-Path -LiteralPath $baseDir)) {
-    Write-Error "Allure history folder not found: $baseDir"
-    exit 1
+$Runs = @()
+if (Test-Path -LiteralPath $ArchivePath -PathType Container) {
+    $Runs = @(
+        Get-ChildItem -LiteralPath $ArchivePath -Directory |
+            Where-Object {
+                Test-Path -LiteralPath (Join-Path $_.FullName "index.html")
+            } |
+            Sort-Object Name -Descending
+    )
 }
 
-$runs = Get-ChildItem -LiteralPath $baseDir -Directory |
-    Where-Object {
-        if ($_.Name -notlike "run_*") {
-            return $false
-        }
+# Keep access to older UI reports created before per-suite archives existed.
+if ($Runs.Count -eq 0 -and $Module -eq "ui" -and
+    (Test-Path -LiteralPath $LegacyArchivePath -PathType Container)) {
+    $UseLegacyLayout = $true
+    $Runs = @(
+        Get-ChildItem -LiteralPath $LegacyArchivePath -Directory |
+            Where-Object {
+                $AllureReport = Join-Path $_.FullName "allure-report\index.html"
+                $LegacyReport = Join-Path $_.FullName "report\index.html"
+                (Test-Path -LiteralPath $AllureReport) -or
+                    (Test-Path -LiteralPath $LegacyReport)
+            } |
+            Sort-Object Name -Descending
+    )
+}
 
-        $newReport = Join-Path $_.FullName "allure-report\index.html"
-        $legacyReport = Join-Path $_.FullName "report\index.html"
-        return (Test-Path -LiteralPath $newReport) -or
-            (Test-Path -LiteralPath $legacyReport)
-    } |
-    Sort-Object Name -Descending
-
-if ($runs.Count -eq 0) {
-    Write-Error "No generated Allure history reports found in $baseDir"
+if ($Runs.Count -eq 0) {
+    Write-Error "No archived Allure reports found for '$Module'."
     exit 1
 }
 
 if ([string]::IsNullOrWhiteSpace($RunName)) {
-    Write-Host "Available Allure history reports:" -ForegroundColor Cyan
-    for ($index = 0; $index -lt $runs.Count; $index++) {
-        Write-Host ("[{0}] {1}" -f $index, $runs[$index].Name)
+    Write-Host "Available $Module Allure reports:" -ForegroundColor Cyan
+    for ($Index = 0; $Index -lt $Runs.Count; $Index++) {
+        Write-Host ("[{0}] {1}" -f $Index, $Runs[$Index].Name)
     }
 
-    $selection = Read-Host "Enter the number to open"
-    if ($selection -notmatch "^\d+$" -or
-        [int]$selection -ge $runs.Count) {
+    $Selection = Read-Host "Enter the number to open"
+    if ($Selection -notmatch "^\d+$" -or [int]$Selection -ge $Runs.Count) {
         Write-Error "Invalid report selection."
         exit 1
     }
-
-    $selectedRun = $runs[[int]$selection]
+    $SelectedRun = $Runs[[int]$Selection]
 }
 else {
-    $selectedRun = $runs | Where-Object Name -eq $RunName | Select-Object -First 1
-    if ($null -eq $selectedRun) {
-        Write-Error "Run report not found: $RunName"
+    $SelectedRun = $Runs |
+        Where-Object Name -eq $RunName |
+        Select-Object -First 1
+    if ($null -eq $SelectedRun) {
+        Write-Error "Report not found for '$Module': $RunName"
         exit 1
     }
 }
 
-$reportDir = Join-Path $selectedRun.FullName "allure-report"
-if (-not (Test-Path -LiteralPath (Join-Path $reportDir "index.html"))) {
-    $reportDir = Join-Path $selectedRun.FullName "report"
+$ReportDirectory = $SelectedRun.FullName
+if ($UseLegacyLayout) {
+    $ReportDirectory = Join-Path $SelectedRun.FullName "allure-report"
+    if (-not (Test-Path -LiteralPath (Join-Path $ReportDirectory "index.html"))) {
+        $ReportDirectory = Join-Path $SelectedRun.FullName "report"
+    }
 }
-Write-Host "Opening Allure history report: $($selectedRun.Name)" -ForegroundColor Green
-allure open "$reportDir"
+
+Write-Host "Opening $Module Allure report: $($SelectedRun.Name)" `
+    -ForegroundColor Green
+& allure open $ReportDirectory

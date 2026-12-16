@@ -35,50 +35,38 @@ python -m src.report_generator
 
 The Extent-style report is written to `reports/extent-report.html`.
 
-Run the read-only ReqRes API tests:
+Run and archive UI, API, or combined Allure reports:
 
 ```powershell
-python -m pytest tests/api -v `
-    --alluredir=allure-current-reports/allure-results `
-    --clean-alluredir
-allure generate allure-current-reports/allure-results `
-    --clean `
-    -o allure-current-reports/allure-report
+.\run_tests.ps1 -Module ui
+.\run_tests.ps1 -Module api
+.\run_tests.ps1 -Module all
 ```
 
-The suite uses GET requests only and closes its HTTP session after the run. No
-server-side cleanup is required. Set `REQRES_BASE_URL` to target an approved
-compatible test environment. The anonymous ReqRes demo endpoint has a low
-daily limit; set `REQRES_API_KEY` to your own ReqRes key (for example, through
-your terminal environment or CI secrets) to avoid relying on the shared
-keyless quota. Do not hard-code or commit the key. `--clean-alluredir` clears
-previous results in that report directory before the test run.
+`all` runs every test under `tests/`. Each suite keeps its current results,
+report, and Allure trend history under `reports/<suite>/`; generated report
+snapshots are archived under `reports/<suite>/archives/<suite>_<timestamp>/`
+(for example, `reports/api/archives/api_20261216_174332/`).
+`-NoOpenReport` generates and archives the report without opening it, which is
+useful in CI.
+GitHub Pages publishes reports under `reports/<suite>/`, with the latest run
+and timestamped suite archives kept separate.
 
-Create a timestamped Allure history report for every UI test run:
+The API suite uses GET requests only and closes its HTTP session after the
+run. No server-side cleanup is required. Set `REQRES_BASE_URL` to target an
+approved compatible test environment. The anonymous ReqRes demo endpoint has
+a low daily limit; set `REQRES_API_KEY` to your own ReqRes key through your
+terminal environment or CI secrets to avoid relying on the shared keyless
+quota. Do not hard-code or commit the key.
 
+Open an archived report:
 ```powershell
-.\run_tests.ps1
+.\open_historical_report.ps1 -Module ui
+.\open_historical_report.ps1 -Module api -RunName api_20261216_174332
 ```
 
-The current report is stored in
-`allure-current-reports\allure-report`, with raw results in
-`allure-current-reports\allure-results`. A timestamped copy is also archived in
-`allure-history-reports\run_YYYYMMDD_HHMMSS`. Previous Allure history is copied
-into the current run before report generation. The current report is opened
-automatically, and existing timestamped run folders remain unchanged.
-
-Open a stored historical Allure report:
-
-```powershell
-.\open_historical_report.ps1
-```
-
-The script lists available `run_YYYYMMDD_HHMMSS` folders. To open a specific
-run directly:
-
-```powershell
-.\open_historical_report.ps1 -RunName run_20261215_101841
-```
+Omit `-RunName` to select from the available archives. The report viewer also
+supports existing UI archives under `allure-history-reports`.
 
 Supported test-case inputs are user-story text and PDF, DOCX, XLSX or screenshot files.
 Generated test cases are Pydantic-validated and exported through the human-review workflow.

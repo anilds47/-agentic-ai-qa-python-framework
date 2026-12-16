@@ -1,84 +1,146 @@
-
 param(
-    [string]$PythonCommand
+    [Parameter(Mandatory = $true)]
+    [ValidateSet("ui", "api", "all", "mobile")]
+    [string]$Module,
+
+    [switch]$NoOpenReport
 )
 
-$timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
+$ErrorActionPreference = "Stop"
+$ProjectRoot = $PSScriptRoot
+Set-Location -LiteralPath $ProjectRoot
 
-if ([string]::IsNullOrWhiteSpace($PythonCommand)) {
-    $PythonCommand = if ($env:CI) {
-        "python"
-    }
-    else {
-        ".\.venv\Scripts\python.exe"
-    }
+if ($Module -eq "all") {
+    $TestPath = Join-Path $ProjectRoot "tests"
+}
+else {
+    $TestPath = Join-Path $ProjectRoot "tests\$Module"
 }
 
-$currentDir = "allure-current-reports"
-$historyBaseDir = "allure-history-reports"
-$archiveDir = Join-Path $historyBaseDir "run_$timestamp"
-$resultsDir = Join-Path $currentDir "allure-results"
-$reportDir = Join-Path $currentDir "allure-report"
-$historyDir = Join-Path $historyBaseDir "history"
-
-if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_OUTPUT)) {
-    "run_dir=$currentDir" | Out-File `
-        -FilePath $env:GITHUB_OUTPUT `
-        -Encoding utf8 `
-        -Append
+if (-not (Test-Path -LiteralPath $TestPath -PathType Container)) {
+    throw "Test directory not found for '$Module': $TestPath"
 }
 
-if (Test-Path -LiteralPath $currentDir) {
-    Remove-Item -LiteralPath $currentDir -Recurse -Force
-}
+$ReportPath = Join-Path $ProjectRoot "reports\$Module"
+$ResultsPath = Join-Path $ReportPath "allure-results"
+$AllureReportPath = Join-Path $ReportPath "allure-report"
+$HistoryPath = Join-Path $ReportPath "history"
+$ArchivesPath = Join-Path $ReportPath "archives"
+$RunTimestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 
-New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
-New-Item -ItemType Directory -Force -Path $historyDir | Out-Null
+function Copy-DirectoryContents {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SourcePath,
 
-Write-Host "Starting UI Automation Tests..." -ForegroundColor Cyan
+        [Parameter(Mandatory = $true)]
+        [string]$DestinationPath
+    )
 
-& $PythonCommand -m pytest tests/ui -v `
-    --alluredir="$resultsDir" --clean-alluredir
-
-$testExitCode = $LASTEXITCODE
-
-if (Test-Path (Join-Path $historyDir "history")) {
-    Copy-Item `
-        (Join-Path $historyDir "history") `
-        (Join-Path $resultsDir "history") `
-        -Recurse -Force
-}
-
-Write-Host "Generating Allure HTML report..." -ForegroundColor Cyan
-
-allure generate "$resultsDir" -o "$reportDir" --clean
-
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "Allure report generation failed." -ForegroundColor Red
-    exit 1
-}
-
-if (Test-Path (Join-Path $reportDir "history")) {
-    if (Test-Path (Join-Path $historyDir "history")) {
-        Remove-Item (Join-Path $historyDir "history") -Recurse -Force
+    if (-not (Test-Path -LiteralPath $SourcePath -PathType Container)) {
+        return
     }
 
-    Copy-Item `
-        (Join-Path $reportDir "history") `
-        (Join-Path $historyDir "history") `
-        -Recurse -Force
+    New-Item -ItemType Directory -Force -Path $DestinationPath | Out-Null
+    Get-ChildItem -LiteralPath $SourcePath -Force | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName `
+            -Destination $DestinationPath `
+            -Recurse `
+            -Force
+    }
 }
 
-Write-Host "UI Automation Report Generated: $reportDir" -ForegroundColor Green
+function Save-AllureArchive {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SourcePath,
 
-New-Item -ItemType Directory -Force -Path $archiveDir | Out-Null
-Copy-Item `
-    (Join-Path $currentDir "*") `
-    $archiveDir `
-    -Recurse -Force
+        [Parameter(Mandatory = $true)]
+        [string]$Timestamp
+    )
 
-if (-not $env:CI) {
-    allure open "$reportDir"
+    New-Item -ItemType Directory -Force -Path $ArchivesPath | Out-Null
+
+    $ArchiveName = "{0}_{1}" -f $Module, $Timestamp
+    $ArchivePath = Join-Path $ArchivesPath $ArchiveName
+    $Suffix = 1
+    while (Test-Path -LiteralPath $ArchivePath) {
+        $ArchiveName = "{0}_{1}_{2:D3}" -f $Module, $Timestamp, $Suffix
+        $ArchivePath = Join-Path $ArchivesPath $ArchiveName
+        $Suffix++
+    }
+
+    Copy-DirectoryContents -SourcePath $SourcePath `
+        -DestinationPath $ArchivePath
+    Write-Host "Archived report: $ArchivePath"
 }
 
-exit $testExitCode
+Write-Host "===================================="
+Write-Host "Running $Module Automation Tests"
+Write-Host "===================================="
+
+New-Item -ItemType Directory -Force -Path $ReportPath | Out-Null
+New-Item -ItemType Directory -Force -Path $HistoryPath | Out-Null
+New-Item -ItemType Directory -Force -Path $ArchivesPath | Out-Null
+
+# Preserve the existing report before its first replacement by this script.
+$ExistingArchiveCount = @(
+    Get-ChildItem -LiteralPath $ArchivesPath -Directory
+).Count
+$ExistingIndexPath = Join-Path $AllureReportPath "index.html"
+if ((Test-Path -LiteralPath $ExistingIndexPath -PathType Leaf) -and
+    $ExistingArchiveCount -eq 0) {
+    $ExistingReportItem = Get-Item -LiteralPath $ExistingIndexPath
+    $PreviousTimestamp = $ExistingReportItem.LastWriteTime.ToString(
+        "yyyyMMdd_HHmmss"
+    )
+    Save-AllureArchive -SourcePath $AllureReportPath `
+        -Timestamp $PreviousTimestamp
+}
+
+# Carry Allure trend data forward into the next results directory.
+$ReportHistoryPath = Join-Path $AllureReportPath "history"
+Copy-DirectoryContents -SourcePath $ReportHistoryPath `
+    -DestinationPath $HistoryPath
+
+if (Test-Path -LiteralPath $ResultsPath) {
+    Remove-Item -LiteralPath $ResultsPath -Recurse -Force
+}
+New-Item -ItemType Directory -Force -Path $ResultsPath | Out-Null
+
+$HistoryFiles = @(Get-ChildItem -LiteralPath $HistoryPath -Force)
+if ($HistoryFiles.Count -gt 0) {
+    $ResultsHistoryPath = Join-Path $ResultsPath "history"
+    Copy-DirectoryContents -SourcePath $HistoryPath `
+        -DestinationPath $ResultsHistoryPath
+    Write-Host "Previous Allure history copied into current results."
+}
+
+# Run the selected tests and retain their exit code while still generating a report.
+& python -m pytest $TestPath -v "--alluredir=$ResultsPath"
+$TestExitCode = $LASTEXITCODE
+
+Write-Host "Test execution completed with exit code $TestExitCode."
+
+& allure generate $ResultsPath --clean -o $AllureReportPath
+$AllureExitCode = $LASTEXITCODE
+if ($AllureExitCode -ne 0) {
+    throw "Allure report generation failed with exit code $AllureExitCode."
+}
+
+Copy-DirectoryContents `
+    -SourcePath (Join-Path $AllureReportPath "history") `
+    -DestinationPath $HistoryPath
+Save-AllureArchive -SourcePath $AllureReportPath `
+    -Timestamp $RunTimestamp
+
+Write-Host "===================================="
+Write-Host "$Module REPORT GENERATED"
+Write-Host "Current report: $AllureReportPath"
+Write-Host "===================================="
+
+if (-not $NoOpenReport) {
+    & allure open $AllureReportPath
+}
+
+exit $TestExitCode

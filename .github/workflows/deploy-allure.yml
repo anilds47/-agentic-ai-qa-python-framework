@@ -84,12 +84,32 @@ jobs:
         if: steps.check-results.outputs.has_results == 'true'
         shell: bash
         run: |
-          mkdir -p site/reports
+          SUITE_FILE="$(find downloaded-results \
+            -type f \
+            -name suite.txt \
+            -print \
+            -quit)"
+          if [ -z "$SUITE_FILE" ]; then
+            echo "::error::Suite metadata was not uploaded."
+            exit 1
+          fi
+
+          SUITE="$(tr -d '\r\n' < "$SUITE_FILE")"
+          case "$SUITE" in
+            ui|api|all) ;;
+            *)
+              echo "::error::Unsupported test suite in artifact: $SUITE"
+              exit 1
+              ;;
+          esac
+
+          mkdir -p "site/reports/$SUITE"
 
           RUN_NUMBER="${{ github.event.workflow_run.run_number }}"
           RUN_ID="${{ github.event.workflow_run.id }}"
 
           echo "RUN_NAME=run-${RUN_NUMBER}-${RUN_ID}" >> "$GITHUB_ENV"
+          echo "SUITE=$SUITE" >> "$GITHUB_ENV"
 
       # 6. Generate latest report
       - name: Generate Latest Allure Report
@@ -121,41 +141,66 @@ jobs:
 
           allure generate combined-allure-results \
             --clean \
-            -o "site/reports/$RUN_NAME"
+            -o "site/reports/$SUITE/$RUN_NAME"
 
-      # 7. Generate reports from existing historical results
-      - name: Generate Previous Allure Reports
+      # 7. Publish timestamped suite archives and legacy UI history
+      - name: Publish Archived Allure Reports
         if: steps.check-results.outputs.has_results == 'true'
         shell: bash
         run: |
-          if [ ! -d "allure-history-reports" ]; then
-            echo "No archived reports directory found."
-            exit 0
-          fi
+          for ARCHIVE_ROOT in \
+            "reports/$SUITE/archives"; do
+            [ -d "$ARCHIVE_ROOT" ] || continue
 
-          while IFS= read -r -d '' DIR; do
-            PARENT="$(basename "$(dirname "$DIR")")"
+            for ARCHIVE_DIR in "$ARCHIVE_ROOT"/"${SUITE}_"*; do
+              [ -d "$ARCHIVE_DIR" ] || continue
 
-            echo "Generating historical report: $PARENT"
+              ARCHIVE_NAME="$(basename "$ARCHIVE_DIR")"
+              DESTINATION="site/reports/$SUITE/$ARCHIVE_NAME"
+              mkdir -p "$DESTINATION"
+              cp -R "$ARCHIVE_DIR/." "$DESTINATION/"
+            done
+          done
 
-            allure generate "$DIR" \
-              --clean \
-              -o "site/reports/$PARENT"
-
+          while IFS= read -r -d '' ARCHIVE_DIR; do
+            ARCHIVE_NAME="$(basename "$ARCHIVE_DIR")"
+            DESTINATION="site/reports/$SUITE/$ARCHIVE_NAME"
+            mkdir -p "$DESTINATION"
+            cp -R "$ARCHIVE_DIR/." "$DESTINATION/"
           done < <(
-            find allure-history-reports \
-              -mindepth 2 \
+            find downloaded-results \
               -type d \
-              -name allure-results \
+              -path "*/archives/${SUITE}_*" \
               -print0
           )
 
-      # 8. Create report history index
+          if [ -d "allure-history-reports" ]; then
+            while IFS= read -r -d '' DIR; do
+              PARENT="$(basename "$(dirname "$DIR")")"
+              DESTINATION="site/reports/ui/$PARENT"
+              mkdir -p "site/reports/ui"
+
+              if [ ! -f "$DESTINATION/index.html" ]; then
+                echo "Generating legacy UI report: $PARENT"
+                allure generate "$DIR" \
+                  --clean \
+                  -o "$DESTINATION"
+              fi
+            done < <(
+              find allure-history-reports \
+                -mindepth 2 \
+                -type d \
+                -name allure-results \
+                -print0
+            )
+          fi
+
+      # 8. Create suite-aware report history index
       - name: Create Report History Dashboard
         if: steps.check-results.outputs.has_results == 'true'
         shell: bash
         run: |
-          cat > site/index.html <<'EOF'
+          cat > site/index.html <<EOF
           <!DOCTYPE html>
           <html>
           <head>
@@ -180,29 +225,29 @@ jobs:
           </head>
           <body>
             <h1>Allure Test Execution History</h1>
-            <h2>Latest Execution</h2>
+            <h2>Latest $SUITE Execution</h2>
             <div class="report">
-              <a href="reports/REPORT_NAME/">Open Latest Report</a>
+              <a href="reports/$SUITE/$RUN_NAME/">Open Latest $SUITE Report</a>
             </div>
-            <h2>Previous Executions</h2>
+            <h2>Available Reports</h2>
           EOF
 
-          # Insert the current report name
-          sed -i "s/REPORT_NAME/$RUN_NAME/" site/index.html
-
-          # Add older reports
-          for DIR in $(find site/reports \
-            -mindepth 1 -maxdepth 1 -type d | sort -r); do
-
-            NAME="$(basename "$DIR")"
-
-            if [ "$NAME" != "$RUN_NAME" ] &&
-               [ -f "$DIR/index.html" ]; then
-
-              echo "<div class='report'><a href='reports/$NAME/'>$NAME</a></div>" \
-                >> site/index.html
+          while IFS= read -r INDEX_FILE; do
+            REPORT_DIR="${INDEX_FILE%/index.html}"
+            REPORT_LINK="${REPORT_DIR#site/}"
+            if [ "$REPORT_LINK" != "reports/$SUITE/$RUN_NAME" ]; then
+              printf "<div class='report'><a href='%s/'>%s</a></div>\n" \
+                "$REPORT_LINK" "$REPORT_LINK" >> site/index.html
             fi
-          done
+          done < <(
+            find site/reports \
+              -mindepth 3 \
+              -maxdepth 3 \
+              -type f \
+              -name index.html \
+              -print |
+              sort -r
+          )
 
           echo "</body></html>" >> site/index.html
 
