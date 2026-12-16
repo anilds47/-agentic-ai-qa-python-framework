@@ -172,3 +172,41 @@
 2026-12-16 10:32:31 | INFO | AFTER FILL: Email | Duration: 0.005s
 2026-12-16 10:32:31 | INFO | BEFORE CLICK: Login
 2026-12-16 10:32:31 | INFO | AFTER CLICK: Login | Duration: 0.032s
+2026-12-16 12:29:21 | INFO | TEST START: tests/ui/test_login.py::test_valid_login
+2026-12-16 12:29:29 | INFO | BEFORE NAVIGATE: https://practicetestautomation.com/practice-test-login
+2026-12-16 12:29:34 | INFO | AFTER NAVIGATE: https://practicetestautomation.com/practice-test-login | Duration: 4.066s
+2026-12-16 12:29:34 | INFO | ENTERING TEXT INTO: Email | Value: ********
+2026-12-16 12:29:34 | INFO | BEFORE FILL: Email
+2026-12-16 12:29:34 | INFO | AFTER FILL: Email | Duration: 0.006s
+2026-12-16 12:29:34 | INFO | ENTERING TEXT INTO: Password | Value: ********
+2026-12-16 12:29:34 | INFO | BEFORE FILL: Password
+2026-12-16 12:29:34 | INFO | AFTER FILL: Password | Duration: 0.003s
+2026-12-16 12:29:34 | INFO | BEFORE CLICK: Login
+2026-12-16 12:29:35 | INFO | AFTER CLICK: Login | Duration: 1.298s
+2026-12-16 12:29:35 | INFO | TEST START: tests/ui/test_login.py::test_invalid_password
+2026-12-16 12:29:44 | INFO | BEFORE NAVIGATE: https://practicetestautomation.com/practice-test-login
+2026-12-16 12:29:44 | INFO | AFTER NAVIGATE: https://practicetestautomation.com/practice-test-login | Duration: 0.519s
+2026-12-16 12:29:44 | INFO | ENTERING TEXT INTO: Email | Value: ********
+2026-12-16 12:29:44 | INFO | BEFORE FILL: Email
+2026-12-16 12:29:44 | INFO | AFTER FILL: Email | Duration: 0.007s
+2026-12-16 12:29:44 | INFO | ENTERING TEXT INTO: Password | Value: ********
+2026-12-16 12:29:44 | INFO | BEFORE FILL: Password
+2026-12-16 12:29:44 | INFO | AFTER FILL: Password | Duration: 0.005s
+2026-12-16 12:29:44 | INFO | BEFORE CLICK: Login
+2026-12-16 12:29:45 | INFO | AFTER CLICK: Login | Duration: 0.034s
+2026-12-16 12:29:45 | INFO | TEST START: tests/ui/test_login.py::test_empty_email
+2026-12-16 12:29:54 | INFO | BEFORE NAVIGATE: https://practicetestautomation.com/practice-test-login
+2026-12-16 12:29:55 | INFO | AFTER NAVIGATE: https://practicetestautomation.com/practice-test-login | Duration: 0.549s
+2026-12-16 12:29:55 | INFO | ENTERING TEXT INTO: Password | Value: ********
+2026-12-16 12:29:55 | INFO | BEFORE FILL: Password
+2026-12-16 12:29:55 | INFO | AFTER FILL: Password | Duration: 0.007s
+2026-12-16 12:29:55 | INFO | BEFORE CLICK: Login
+2026-12-16 12:29:55 | INFO | AFTER CLICK: Login | Duration: 0.037s
+2026-12-16 12:29:55 | INFO | TEST START: tests/ui/test_login.py::test_empty_password
+2026-12-16 12:30:06 | INFO | BEFORE NAVIGATE: https://practicetestautomation.com/practice-test-login
+2026-12-16 12:30:06 | INFO | AFTER NAVIGATE: https://practicetestautomation.com/practice-test-login | Duration: 0.540s
+2026-12-16 12:30:06 | INFO | ENTERING TEXT INTO: Email | Value: ********
+2026-12-16 12:30:06 | INFO | BEFORE FILL: Email
+2026-12-16 12:30:06 | INFO | AFTER FILL: Email | Duration: 0.011s
+2026-12-16 12:30:06 | INFO | BEFORE CLICK: Login
+2026-12-16 12:30:06 | INFO | AFTER CLICK: Login | Duration: 0.029s

@@ -11,14 +11,28 @@ on:
       - master
 
   workflow_dispatch:
+    inputs:
+      test_suite:
+        description: "Select test suite to execute"
+        required: true
+        type: choice
+        options:
+          - ui
+          - api
+          - mobile
+          - all
+        default: ui
 
 permissions:
   contents: read
 
 jobs:
   playwright-tests:
-    name: Playwright Automation Tests
+    name: ${{ github.event.inputs.test_suite || 'ui' }} Automation Tests
     runs-on: ubuntu-latest
+
+    env:
+      TEST_SUITE: ${{ github.event.inputs.test_suite || 'ui' }}
 
     steps:
       # 1. Checkout repository
@@ -51,42 +65,84 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium
 
-      # 6. Run UI tests
-      - name: Run UI Tests
-        id: ui-tests
+      # 6. Run Selected Tests
+      - name: Run ${{ env.TEST_SUITE }} Tests
+        id: test-execution
         shell: pwsh
         run: |
-          ./run_tests.ps1
+          $suite = $env:TEST_SUITE
 
-      # 7. Inspect Allure results
+          Write-Host "Selected Test Suite: $suite"
+
+          if ($suite -eq "ui") {
+
+            Write-Host "Executing UI tests using run_tests.ps1"
+
+            ./run_tests.ps1
+
+          }
+          else {
+
+            $runDir = "allure-results/$suite"
+
+            New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+
+            "run_dir=$runDir" >> $env:GITHUB_OUTPUT
+
+            if ($suite -eq "api") {
+
+              pytest tests/api/ --alluredir="$runDir"
+
+            }
+            elseif ($suite -eq "mobile") {
+
+              pytest tests/mobile/ --alluredir="$runDir"
+
+            }
+            elseif ($suite -eq "all") {
+
+              pytest tests/ --alluredir="$runDir"
+
+            }
+            else {
+
+              Write-Error "Invalid test suite: $suite"
+              exit 1
+
+            }
+          }
+
+      # 7. Inspect Allure Results
       - name: Inspect Allure Results
         if: always()
         shell: bash
         run: |
           echo "Checking generated reports..."
 
-          RUN_DIR="${{ steps.ui-tests.outputs.run_dir }}"
+          RUN_DIR="${{ steps.test-execution.outputs.run_dir }}"
 
           if [ -d "$RUN_DIR" ]; then
             find "$RUN_DIR" -maxdepth 7 -type f
           else
-            echo "Current UI run directory not found: $RUN_DIR"
+            echo "Run directory not found: $RUN_DIR"
           fi
 
           echo "Checking Allure result JSON files..."
 
-          find "$RUN_DIR" -type f \( \
-            -name '*-result.json' -o \
-            -name '*-container.json' \
-          \) -print || true
+          if [ -d "$RUN_DIR" ]; then
+            find "$RUN_DIR" -type f \( \
+              -name '*-result.json' -o \
+              -name '*-container.json' \
+            \) -print || true
+          fi
 
-      # 8. Upload test results
+      # 8. Upload Test Results
       - name: Upload Playwright Test Results
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: playwright-test-results
+          name: test-results-${{ env.TEST_SUITE }}
           path: |
-            ${{ steps.ui-tests.outputs.run_dir }}
-          if-no-files-found: error
+            ${{ steps.test-execution.outputs.run_dir }}
+          if-no-files-found: warn
           retention-days: 30
