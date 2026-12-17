@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 from typing import Final
@@ -22,6 +22,12 @@ MODULE_TITLES: Final = {
 }
 
 MAX_AVAILABLE_REPORTS: Final = 5
+
+INDIA_TIMEZONE: Final = timezone(timedelta(hours=5, minutes=30))
+
+
+def india_now() -> datetime:
+    return datetime.now(INDIA_TIMEZONE)
 
 # Historical naming convention:
 # Automation_run_ui_2026-12-17_10-21-AM
@@ -56,7 +62,7 @@ def create_report_directory(
         raise ValueError(f"Unsupported module: {module}")
 
     # Current execution naming remains unchanged.
-    timestamp = datetime.now().strftime(
+    timestamp = india_now().strftime(
         "%Y-%m-%d_%I-%M-%p"
     )
 
@@ -100,7 +106,7 @@ def create_historical_report_directory(
         raise ValueError(f"Unsupported module: {module}")
 
     # Fetch actual local system date and time
-    current_time = datetime.now().astimezone()
+    current_time = india_now()
 
     timestamp = current_time.strftime(
         "%Y-%m-%d_%I-%M-%p"
@@ -292,6 +298,12 @@ def create_report_section(
         f"reports/{module}/{latest.name}/"
     )
 
+    historical_reports = [
+        report
+        for report in reports
+        if report.name != latest.name
+    ]
+
     links = "\n".join(
         (
             '<a class="report-link" '
@@ -299,7 +311,7 @@ def create_report_section(
             'target="_blank" rel="noopener noreferrer">'
             f"{escape(report.name)}</a>"
         )
-        for report in reports
+        for report in historical_reports
     )
 
     return f"""

@@ -36,6 +36,9 @@ def test_generate_portal_uses_site_reports_and_current_pipeline_run(
     content = output.read_text(encoding="utf-8")
 
     assert 'href="reports/ui/Automation_run_ui_2026-12-17_10-21-AM/"' in content
+    assert content.count(
+        'href="reports/ui/Automation_run_ui_2026-12-17_10-21-AM/"'
+    ) == 1
     assert 'href="reports/ui/ui_20261216_190409/"' in content
     assert 'href="reports/api/api_20261216_190640/"' in content
     assert 'href="reports/all/run-44-49805000000/"' in content

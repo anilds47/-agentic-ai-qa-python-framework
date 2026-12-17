@@ -26,7 +26,20 @@ $ResultsPath = Join-Path $ReportPath "allure-results"
 $AllureReportPath = Join-Path $ReportPath "allure-report"
 $HistoryPath = Join-Path $ReportPath "history"
 $ArchivesPath = Join-Path $ReportPath "archives"
-$RunTimestamp = Get-Date -Format "yyyy-MM-dd_hh-mm-tt"
+$indiaTimeZone = "India Standard Time"
+try {
+    $indiaTime = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId(
+        [DateTime]::UtcNow,
+        $indiaTimeZone
+    )
+}
+catch {
+    $indiaTime = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId(
+        [DateTime]::UtcNow,
+        "Asia/Kolkata"
+    )
+}
+$RunTimestamp = $indiaTime.ToString("yyyy-MM-dd_hh-mm-tt")
 
 function Copy-DirectoryContents {
     param(
@@ -74,7 +87,8 @@ function Save-AllureArchive {
     $ArchivePath = Join-Path $ArchivesPath $ArchiveName
     $Suffix = 1
     while (Test-Path -LiteralPath $ArchivePath) {
-        $ArchiveName = "{0}_{1}_{2:D3}" -f $Module, $Timestamp, $Suffix
+        $ArchiveName = "Automation_run_{0}_{1}_{2:D3}" -f `
+            $Module, $Timestamp, $Suffix
         $ArchivePath = Join-Path $ArchivesPath $ArchiveName
         $Suffix++
     }

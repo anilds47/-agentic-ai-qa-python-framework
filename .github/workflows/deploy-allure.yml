@@ -196,7 +196,7 @@ jobs:
 
           mkdir -p "site/reports/$SUITE"
 
-          RUN_TIMESTAMP="$(date '+%Y-%m-%d_%I-%M-%p')"
+          RUN_TIMESTAMP="$(TZ=Asia/Kolkata date '+%Y-%m-%d_%I-%M-%p')"
           BASE_RUN_NAME="Automation_run_${SUITE}_${RUN_TIMESTAMP}"
           RUN_NAME="$BASE_RUN_NAME"
           SEQUENCE=1
