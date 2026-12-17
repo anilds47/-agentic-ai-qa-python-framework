@@ -26,7 +26,7 @@ $ResultsPath = Join-Path $ReportPath "allure-results"
 $AllureReportPath = Join-Path $ReportPath "allure-report"
 $HistoryPath = Join-Path $ReportPath "history"
 $ArchivesPath = Join-Path $ReportPath "archives"
-$RunTimestamp = Get-Date -Format "yyyyMMdd_HHmmss"
+$RunTimestamp = Get-Date -Format "yyyy-MM-dd_hh-mm-tt"
 
 function Copy-DirectoryContents {
     param(
@@ -61,7 +61,16 @@ function Save-AllureArchive {
 
     New-Item -ItemType Directory -Force -Path $ArchivesPath | Out-Null
 
-    $ArchiveName = "{0}_{1}" -f $Module, $Timestamp
+    if ($Timestamp -match '^\d{8}_\d{6}$') {
+        $LegacyTimestamp = [datetime]::ParseExact(
+            $Timestamp,
+            "yyyyMMdd_HHmmss",
+            $null
+        )
+        $Timestamp = $LegacyTimestamp.ToString("yyyy-MM-dd_hh-mm-tt")
+    }
+
+    $ArchiveName = "Automation_run_{0}_{1}" -f $Module, $Timestamp
     $ArchivePath = Join-Path $ArchivesPath $ArchiveName
     $Suffix = 1
     while (Test-Path -LiteralPath $ArchivePath) {

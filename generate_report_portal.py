@@ -29,7 +29,7 @@ MAX_AVAILABLE_REPORTS: Final = 5
 
 # Supports both new and older naming conventions.
 ARCHIVE_DIRECTORY: Final = re.compile(
-    r"Automation_(?:run_)?(ui|api|Api)_"
+    r"Automation_(?:run_)?(ui|api|all|mobile|Api)_"
     r"(\d{4}-\d{2}-\d{2})_"
     r"(\d{2}-\d{2}-(?:AM|PM))"
     r"(?:_(\d+))?"

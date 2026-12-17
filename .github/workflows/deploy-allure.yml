@@ -196,10 +196,16 @@ jobs:
 
           mkdir -p "site/reports/$SUITE"
 
-          RUN_NUMBER="${{ github.event.workflow_run.run_number }}"
-          RUN_ID="${{ github.event.workflow_run.id }}"
+          RUN_TIMESTAMP="$(date '+%Y-%m-%d_%I-%M-%p')"
+          BASE_RUN_NAME="Automation_run_${SUITE}_${RUN_TIMESTAMP}"
+          RUN_NAME="$BASE_RUN_NAME"
+          SEQUENCE=1
+          while [ -d "site/reports/$SUITE/$RUN_NAME" ]; do
+            RUN_NAME="${BASE_RUN_NAME}_${SEQUENCE}"
+            SEQUENCE=$((SEQUENCE + 1))
+          done
 
-          echo "RUN_NAME=run-${RUN_NUMBER}-${RUN_ID}" >> "$GITHUB_ENV"
+          echo "RUN_NAME=$RUN_NAME" >> "$GITHUB_ENV"
           echo "SUITE=$SUITE" >> "$GITHUB_ENV"
 
       # 7. Generate latest report
@@ -243,7 +249,9 @@ jobs:
             "reports/$SUITE/archives"; do
             [ -d "$ARCHIVE_ROOT" ] || continue
 
-            for ARCHIVE_DIR in "$ARCHIVE_ROOT"/"${SUITE}_"*; do
+            for ARCHIVE_DIR in \
+              "$ARCHIVE_ROOT"/"Automation_run_${SUITE}_"* \
+              "$ARCHIVE_ROOT"/"${SUITE}_"*; do
               [ -d "$ARCHIVE_DIR" ] || continue
 
               ARCHIVE_NAME="$(basename "$ARCHIVE_DIR")"
@@ -261,7 +269,10 @@ jobs:
           done < <(
             find downloaded-results \
               -type d \
-              -path "*/archives/${SUITE}_*" \
+              \( \
+                -path "*/archives/Automation_run_${SUITE}_*" -o \
+                -path "*/archives/${SUITE}_*" \
+              \) \
               -print0
           )
 

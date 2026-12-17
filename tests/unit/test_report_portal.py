@@ -2,7 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from generate_report_portal import generate_portal
+from generate_report_portal import (
+    create_historical_report_directory,
+    generate_portal,
+)
 
 
 def _create_report(report_path: Path) -> None:
@@ -17,7 +20,7 @@ def test_generate_portal_uses_site_reports_and_current_pipeline_run(
     tmp_path: Path,
 ) -> None:
     reports_root = tmp_path / "site" / "reports"
-    latest_ui = reports_root / "ui" / "run-43-49804515740"
+    latest_ui = reports_root / "ui" / "Automation_run_ui_2026-12-17_10-21-AM"
     ui_archive = reports_root / "ui" / "ui_20261216_190409"
     api_archive = reports_root / "api" / "api_20261216_190640"
     combined_report = reports_root / "all" / "run-44-49805000000"
@@ -32,7 +35,7 @@ def test_generate_portal_uses_site_reports_and_current_pipeline_run(
     )
     content = output.read_text(encoding="utf-8")
 
-    assert 'href="reports/ui/run-43-49804515740/"' in content
+    assert 'href="reports/ui/Automation_run_ui_2026-12-17_10-21-AM/"' in content
     assert 'href="reports/ui/ui_20261216_190409/"' in content
     assert 'href="reports/api/api_20261216_190640/"' in content
     assert 'href="reports/all/run-44-49805000000/"' in content
@@ -47,5 +50,17 @@ def test_generate_portal_rejects_missing_pipeline_report(
             tmp_path / "site" / "reports",
             tmp_path / "site" / "index.html",
             latest_suite="ui",
-            latest_report_name="run-43-49804515740",
+            latest_report_name="Automation_run_ui_2026-12-17_10-21-AM",
         )
+
+
+def test_historical_report_directory_uses_suite_naming(
+    tmp_path: Path,
+) -> None:
+    report_directory = create_historical_report_directory(
+        tmp_path / "reports",
+        "ui",
+    )
+
+    assert report_directory.parent == tmp_path / "reports" / "ui"
+    assert report_directory.name.startswith("Automation_run_ui_")
