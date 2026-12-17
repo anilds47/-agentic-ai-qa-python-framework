@@ -23,14 +23,11 @@ MODULE_TITLES: Final = {
 
 MAX_AVAILABLE_REPORTS: Final = 5
 
-# New naming:
+# Historical naming convention:
 # Automation_run_ui_2026-12-17_10-21-AM
 # Automation_run_api_2026-12-17_10-21-AM
-#
-# Also supports older naming:
-# Automation_ui_2026-12-17_10-21-AM
-# Automation_Api_2026-12-17_10-21-AM
 
+# Supports both new and older naming conventions.
 ARCHIVE_DIRECTORY: Final = re.compile(
     r"Automation_(?:run_)?(ui|api|Api)_"
     r"(\d{4}-\d{2}-\d{2})_"
@@ -44,7 +41,7 @@ RUN_DIRECTORY: Final = re.compile(
 
 
 # ==========================================
-# Report Directory Creation
+# Current Execution Report Directory
 # ==========================================
 
 def create_report_directory(
@@ -55,10 +52,9 @@ def create_report_directory(
     module = module.lower()
 
     if module not in {"ui", "api"}:
-        raise ValueError(
-            f"Unsupported module: {module}"
-        )
+        raise ValueError(f"Unsupported module: {module}")
 
+    # Current execution naming remains unchanged.
     timestamp = datetime.now().strftime(
         "%Y-%m-%d_%I-%M-%p"
     )
@@ -66,29 +62,67 @@ def create_report_directory(
     prefix = f"Automation_run_{module}"
 
     module_path = reports_root / module
-
-    module_path.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    module_path.mkdir(parents=True, exist_ok=True)
 
     report_name = f"{prefix}_{timestamp}"
-
     report_directory = module_path / report_name
-
-    # Prevent overwriting reports generated
-    # within the same minute.
 
     sequence = 1
 
     while report_directory.exists():
 
-        report_name = (
-            f"{prefix}_{timestamp}_{sequence}"
-        )
+        report_name = f"{prefix}_{timestamp}_{sequence}"
+        report_directory = module_path / report_name
+
+        sequence += 1
+
+    report_directory.mkdir(
+        parents=True,
+        exist_ok=False
+    )
+
+    return report_directory
+
+
+# ==========================================
+# Historical Report Directory
+# ==========================================
+
+def create_historical_report_directory(
+    reports_root: Path,
+    module: str
+) -> Path:
+
+    module = module.lower()
+
+    if module not in {"ui", "api"}:
+        raise ValueError(f"Unsupported module: {module}")
+
+    # Fetch actual local system date and time
+    current_time = datetime.now().astimezone()
+
+    timestamp = current_time.strftime(
+        "%Y-%m-%d_%I-%M-%p"
+    )
+
+    # Historical naming convention
+    report_name = (
+        f"Automation_run_{module}_{timestamp}"
+    )
+
+    module_path = reports_root / module
+    module_path.mkdir(parents=True, exist_ok=True)
+
+    report_directory = module_path / report_name
+
+    # Prevent overwriting historical reports
+    sequence = 1
+
+    while report_directory.exists():
 
         report_directory = (
-            module_path / report_name
+            module_path /
+            f"{report_name}_{sequence}"
         )
 
         sequence += 1
@@ -108,7 +142,6 @@ def create_report_directory(
 def _report_sort_key(report: Path) -> tuple:
 
     if report.name == "allure-report":
-
         return (
             5,
             0,
@@ -172,7 +205,6 @@ def discover_reports(
 ) -> list[Path]:
 
     if module not in MODULE_TITLES:
-
         raise ValueError(
             f"Unsupported report suite: {module}"
         )
@@ -200,14 +232,9 @@ def discover_reports(
         reverse=True
     )
 
-    # Display only the latest five reports
-    # independently for UI and API.
-
+    # Display only latest five UI/API reports
     if module in {"ui", "api"}:
-
-        return sorted_reports[
-            :MAX_AVAILABLE_REPORTS
-        ]
+        return sorted_reports[:MAX_AVAILABLE_REPORTS]
 
     return sorted_reports
 
@@ -240,18 +267,15 @@ def create_report_section(
         )
 
         if latest is None:
-
             raise ValueError(
                 f"Latest report '{latest_report_name}' "
                 f"was not found for {module}"
             )
 
     elif reports:
-
         latest = reports[0]
 
     else:
-
         latest = None
 
     if latest is None:
@@ -309,7 +333,6 @@ def render_portal(
     if (latest_suite is None) != (
         latest_report_name is None
     ):
-
         raise ValueError(
             "Provide both latest_suite and latest_report_name."
         )
@@ -318,7 +341,6 @@ def render_portal(
         latest_suite is not None
         and latest_suite not in MODULE_TITLES
     ):
-
         raise ValueError(
             f"Unsupported latest report suite: {latest_suite}"
         )
@@ -326,16 +348,13 @@ def render_portal(
     suites = ["ui", "api"]
 
     # Show combined tab only when combined reports exist.
-
     if (
         discover_reports(reports_root, "all")
         or latest_suite == "all"
     ):
-
         suites.append("all")
 
     # Create dashboard tabs.
-
     tabs = "\n".join(
         (
             f'<button class="tab {suite}'
@@ -347,7 +366,6 @@ def render_portal(
     )
 
     # Create dashboard sections.
-
     section_markup = []
 
     for index, suite in enumerate(suites):
@@ -609,7 +627,6 @@ def _parse_args() -> argparse.Namespace:
     if (args.latest_suite is None) != (
         args.latest_report is None
     ):
-
         parser.error(
             "--latest-suite and --latest-report "
             "must be provided together."
