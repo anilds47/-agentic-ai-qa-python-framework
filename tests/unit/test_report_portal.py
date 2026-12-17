@@ -67,3 +67,40 @@ def test_historical_report_directory_uses_suite_naming(
 
     assert report_directory.parent == tmp_path / "reports" / "ui"
     assert report_directory.name.startswith("Automation_run_ui_")
+
+
+def test_available_reports_excludes_latest_and_shows_five(tmp_path: Path) -> None:
+    reports_root = tmp_path / "site" / "reports"
+    latest = reports_root / "ui" / "Automation_run_ui_2026-12-17_12-20-PM"
+    historical = [
+        reports_root / "ui" / f"Automation_run_ui_2026-12-17_12-{minute:02d}-PM"
+        for minute in range(15, 10, -1)
+    ]
+
+    for report_path in [latest, *historical]:
+        _create_report(report_path)
+
+    content = generate_portal(
+        reports_root,
+        tmp_path / "site" / "index.html",
+        latest_suite="ui",
+        latest_report_name=latest.name,
+    ).read_text(encoding="utf-8")
+
+    assert content.count('class="report-link"') == 5
+
+
+def test_portal_ignores_legacy_run_id_directory(tmp_path: Path) -> None:
+    reports_root = tmp_path / "site" / "reports"
+    legacy = reports_root / "ui" / "run-62-499842225267"
+    named = reports_root / "ui" / "Automation_run_ui_2026-12-17_12-20-PM"
+
+    _create_report(legacy)
+    _create_report(named)
+
+    content = generate_portal(
+        reports_root,
+        tmp_path / "site" / "index.html",
+    ).read_text(encoding="utf-8")
+
+    assert "run-62-499842225267" not in content

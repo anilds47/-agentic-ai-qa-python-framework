@@ -24,6 +24,8 @@ jobs:
   deploy-allure:
     name: Generate and Deploy Allure Reports
     runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Kolkata
 
     if: >
       (github.event.workflow_run.conclusion == 'success' ||
@@ -240,7 +242,7 @@ jobs:
             --clean \
             -o "site/reports/$SUITE/$RUN_NAME"
 
-      # 8. Publish timestamped suite archives and legacy UI history
+      # 8. Publish timestamped suite archives
       - name: Publish Archived Allure Reports
         if: steps.check-results.outputs.has_results == 'true'
         shell: bash
@@ -276,26 +278,6 @@ jobs:
               -print0
           )
 
-          if [ -d "allure-history-reports" ]; then
-            while IFS= read -r -d '' DIR; do
-              PARENT="$(basename "$(dirname "$DIR")")"
-              DESTINATION="site/reports/ui/$PARENT"
-              mkdir -p "site/reports/ui"
-
-              if [ ! -f "$DESTINATION/index.html" ]; then
-                echo "Generating legacy UI report: $PARENT"
-                allure generate "$DIR" \
-                  --clean \
-                  -o "$DESTINATION"
-              fi
-            done < <(
-              find allure-history-reports \
-                -mindepth 2 \
-                -type d \
-                -name allure-results \
-                -print0
-            )
-          fi
 
       # 9. Generate the report portal
       - name: Generate Report Portal

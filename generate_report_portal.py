@@ -22,6 +22,7 @@ MODULE_TITLES: Final = {
 }
 
 MAX_AVAILABLE_REPORTS: Final = 5
+DISCOVERED_REPORT_LIMIT: Final = MAX_AVAILABLE_REPORTS + 1
 
 INDIA_TIMEZONE: Final = timezone(timedelta(hours=5, minutes=30))
 
@@ -230,6 +231,10 @@ def discover_reports(
             "allure-report",
             "history"
         }
+        and (
+            module == "all"
+            or not folder.name.startswith("run-")
+        )
         and (folder / "index.html").is_file()
     ]
 
@@ -241,7 +246,7 @@ def discover_reports(
 
     # Display only latest five UI/API reports
     if module in {"ui", "api"}:
-        return sorted_reports[:MAX_AVAILABLE_REPORTS]
+        return sorted_reports[:DISCOVERED_REPORT_LIMIT]
 
     return sorted_reports
 
@@ -302,7 +307,7 @@ def create_report_section(
         report
         for report in reports
         if report.name != latest.name
-    ]
+    ][:MAX_AVAILABLE_REPORTS]
 
     links = "\n".join(
         (
