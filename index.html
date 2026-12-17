@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Allure Test Execution Dashboard</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 30px;
+    font-family: Arial, sans-serif;
+    background: #1f2937;
+    color: white;
+}
+
+h1 {
+    color: #4ade80;
+    font-size: 30px;
+}
+
+h2 {
+    margin-top: 28px;
+}
+
+.tabs {
+    display: flex;
+    gap: 12px;
+    margin: 25px 0;
+}
+
+.tab {
+    flex: 1;
+    padding: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 17px;
+    font-weight: bold;
+    background: #374151;
+    color: white;
+}
+
+.tab.active {
+    background: #2563eb;
+}
+
+.tab.api.active {
+    background: #0f766e;
+}
+
+.tab.all.active {
+    background: #7c3aed;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.latest,
+.report-link {
+    display: block;
+    padding: 18px;
+    margin: 10px 0;
+    background: #374151;
+    border-radius: 8px;
+}
+
+a {
+    color: #60a5fa;
+    font-size: 16px;
+}
+
+.latest a {
+    color: #4ade80;
+    font-weight: bold;
+}
+
+.report-link {
+    text-decoration: underline;
+}
+
+.footer {
+    margin-top: 40px;
+    color: #9ca3af;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 15px;
+    }
+
+    .tabs {
+        flex-direction: column;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>Allure Test Execution Dashboard</h1>
+
+<div class="tabs">
+    <button class="tab ui active" onclick="showTab('ui', this)">UI Automation Report</button>
+<button class="tab api" onclick="showTab('api', this)">API Automation Report</button>
+</div>
+
+<div id="ui" class="tab-content active">
+        <h2>Latest UI Automation Report</h2>
+        <div class="latest">
+            No reports available yet.
+        </div>
+        </div>
+<div id="api" class="tab-content">
+        <h2>Latest API Automation Report</h2>
+        <div class="latest">
+            No reports available yet.
+        </div>
+        </div>
+
+<div class="footer">
+
+    Python Playwright Automation Framework |
+    UI, API &amp; Combined History
+
+</div>
+
+<script>
+
+function showTab(tabId, button) {
+
+    document.querySelectorAll(".tab-content")
+        .forEach(tab => tab.classList.remove("active"));
+
+    document.querySelectorAll(".tab")
+        .forEach(tab => tab.classList.remove("active"));
+
+    document.getElementById(tabId)
+        .classList.add("active");
+
+    button.classList.add("active");
+}
+
+</script>
+
+</body>
+</html>
