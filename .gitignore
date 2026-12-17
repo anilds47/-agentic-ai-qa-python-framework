@@ -1,11 +1,80 @@
+
+# ==============================
+# Python Virtual Environment
+# ==============================
 .venv/
+venv/
+env/
+ENV/
+
+# ==============================
+# Python Cache
+# ==============================
 __pycache__/
 *.py[cod]
+*$py.class
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# ==============================
+# Environment Variables / Secrets
+# ==============================
 .env
-logs/*
+.env.*
+!.env.example
+
+# ==============================
+# Logs
+# ==============================
+logs/
+**/logs/
+*.log
+
+# ==============================
+# Test Reports (Generated)
+# ==============================
+reports/
+reportLocal/
+allure-results/
+allure-report/
+test-results/
+playwright-report/
+blob-report/
+
+# Keep empty directories when required
+!reports/.gitkeep
 !logs/.gitkeep
-generated/*
-!generated/.gitkeep
+
+# ==============================
+# Generated Files
+# ==============================
+generated/
+*.tmp
+*.bak
+
+# ==============================
+# IDE Settings
+# ==============================
 .vscode/
 .idea/
+
+# ==============================
+# OS Files
+# ==============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==============================
+# Jupyter
+# ==============================
+.ipynb_checkpoints/
+
+# ==============================
+# Node (if applicable)
+# ==============================
+node_modules/
