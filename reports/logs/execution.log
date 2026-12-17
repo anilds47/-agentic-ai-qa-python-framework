@@ -188,3 +188,78 @@
 2026-12-16 19:04:49 | INFO | AFTER FILL: Email | Duration: 0.013s
 2026-12-16 19:04:49 | INFO | BEFORE CLICK: Login
 2026-12-16 19:04:49 | INFO | AFTER CLICK: Login | Duration: 0.036s
+2026-12-17 10:02:39 | INFO | TEST START: tests/ui/test_login.py::test_valid_login
+2026-12-17 10:02:48 | INFO | BEFORE NAVIGATE: https://practicetestautomation.com/practice-test-login
+2026-12-17 10:03:18 | ERROR | ACTION FAILED: NAVIGATE | https://practicetestautomation.com/practice-test-login | Duration: 30.024s
+Traceback (most recent call last):
+  File "C:\Users\anild\UberStyleAiProject\agentic-ai-qa\src\framework\utils\action_logger.py", line 54, in execute
+    result = callback()
+  File "C:\Users\anild\UberStyleAiProject\agentic-ai-qa\src\framework\pages\base_page.py", line 112, in <lambda>
+    lambda: self.page.goto(url)
+            ~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\anild\UberStyleAiProject\agentic-ai-qa\.venv\Lib\site-packages\playwright\sync_api\_generated.py", line 18793, in goto
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.goto(
+        ^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        )
+        ^
+    )
+    ^
+  File "C:\Users\anild\UberStyleAiProject\agentic-ai-qa\.venv\Lib\site-packages\playwright\_impl\_sync_base.py", line 125, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "C:\Users\anild\UberStyleAiProject\agentic-ai-qa\.venv\Lib\site-packages\playwright\_impl\page.py", line 600, in goto
+    return await self._main_frame.goto(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        url=url, timeout=timeout, wait_until=wait_until, referer=referer
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\anild\UberStyleAiProject\agentic-ai-qa\.venv\Lib\site-packages\playwright\_impl\frame.py", line 217, in goto
+    await self._channel.goto(
+    ...<4 lines>...
+    )
+  File "C:\Users\anild\UberStyleAiProject\agentic-ai-qa\.venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 410, in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+  File "C:\Users\anild\UberStyleAiProject\agentic-ai-qa\.venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 394, in finish
+    raise e from None
+  File "C:\Users\anild\UberStyleAiProject\agentic-ai-qa\.venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 353, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\anild\UberStyleAiProject\agentic-ai-qa\.venv\Lib\site-packages\playwright\_impl\utils\zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.TimeoutError: Page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "https://practicetestautomation.com/practice-test-login", waiting until "load"
+
+2026-12-17 10:03:21 | INFO | TEST START: tests/ui/test_login.py::test_invalid_password
+2026-12-17 10:03:30 | INFO | BEFORE NAVIGATE: https://practicetestautomation.com/practice-test-login
+2026-12-17 10:03:35 | INFO | AFTER NAVIGATE: https://practicetestautomation.com/practice-test-login | Duration: 4.485s
+2026-12-17 10:03:35 | INFO | ENTERING TEXT INTO: Email | Value: ********
+2026-12-17 10:03:35 | INFO | BEFORE FILL: Email
+2026-12-17 10:03:35 | INFO | AFTER FILL: Email | Duration: 0.006s
+2026-12-17 10:03:35 | INFO | ENTERING TEXT INTO: Password | Value: ********
+2026-12-17 10:03:35 | INFO | BEFORE FILL: Password
+2026-12-17 10:03:35 | INFO | AFTER FILL: Password | Duration: 0.004s
+2026-12-17 10:03:35 | INFO | BEFORE CLICK: Login
+2026-12-17 10:03:35 | INFO | AFTER CLICK: Login | Duration: 0.045s
+2026-12-17 10:03:35 | INFO | TEST START: tests/ui/test_login.py::test_empty_email
+2026-12-17 10:03:44 | INFO | BEFORE NAVIGATE: https://practicetestautomation.com/practice-test-login
+2026-12-17 10:03:45 | INFO | AFTER NAVIGATE: https://practicetestautomation.com/practice-test-login | Duration: 1.117s
+2026-12-17 10:03:45 | INFO | ENTERING TEXT INTO: Password | Value: ********
+2026-12-17 10:03:45 | INFO | BEFORE FILL: Password
+2026-12-17 10:03:45 | INFO | AFTER FILL: Password | Duration: 0.006s
+2026-12-17 10:03:45 | INFO | BEFORE CLICK: Login
+2026-12-17 10:03:45 | INFO | AFTER CLICK: Login | Duration: 0.027s
+2026-12-17 10:03:46 | INFO | TEST START: tests/ui/test_login.py::test_empty_password
+2026-12-17 10:03:55 | INFO | BEFORE NAVIGATE: https://practicetestautomation.com/practice-test-login
+2026-12-17 10:03:56 | INFO | AFTER NAVIGATE: https://practicetestautomation.com/practice-test-login | Duration: 1.251s
+2026-12-17 10:03:56 | INFO | ENTERING TEXT INTO: Email | Value: ********
+2026-12-17 10:03:56 | INFO | BEFORE FILL: Email
+2026-12-17 10:03:56 | INFO | AFTER FILL: Email | Duration: 0.006s
+2026-12-17 10:03:56 | INFO | BEFORE CLICK: Login
+2026-12-17 10:03:56 | INFO | AFTER CLICK: Login | Duration: 0.026s
