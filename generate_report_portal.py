@@ -36,6 +36,7 @@ def _report_sort_key(report: Path) -> tuple[int, int, int, str]:
     return (1, 0, 0, report.name)
 
 
+
 def discover_reports(reports_root: Path, module: str) -> list[Path]:
     if module not in MODULE_TITLES:
         raise ValueError(f"Unsupported report suite: {module}")
@@ -51,7 +52,19 @@ def discover_reports(reports_root: Path, module: str) -> list[Path]:
         and folder.name not in {"allure-results", "history"}
         and (folder / "index.html").is_file()
     ]
-    return sorted(reports, key=_report_sort_key, reverse=True)
+
+    sorted_reports = sorted(
+        reports,
+        key=_report_sort_key,
+        reverse=True
+    )
+
+    # Display only the latest 5 UI and API reports
+    if module in {"ui", "api"}:
+        return sorted_reports[:MAX_AVAILABLE_REPORTS]
+
+    return sorted_reports
+
 
 
 def create_report_section(
